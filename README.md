@@ -74,6 +74,9 @@ python -m audit load                                  # read data/audit_dealers.
 python -m audit run --workers 3 --qa-workers 1        # parallel visible browsers; resume = run it again
 python -m audit status --exceptions                   # progress + full exception history
 python -m audit verify                                # re-hash every evidence file
+python -m audit findings --detail                     # findings + recommended actions in the terminal
+python -m audit report                                # Excel workbook -> reports/gmc_dealer_audit.xlsx
+python -m audit report --check reports/gmc_dealer_audit.xlsx   # rebuild embedded JSON, verify SHA-256
 ```
 
 Scaling to 18 workers (14 collectors + 4 QA/retry): see [docs/SCALING.md](docs/SCALING.md).

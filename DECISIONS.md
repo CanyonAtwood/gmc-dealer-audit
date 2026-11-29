@@ -180,3 +180,15 @@ and the tool reuses that session.
 - **Latest successful attempt only:** findings never mix results from different attempts.
 - **Review items are kept apart from findings:** they're for a person to confirm, so uncertainty isn't
   reported as a fact.
+
+## D13 — Report design (Step 9, 2026-11-28)
+
+- **Single source of truth:** sheets and JSON are generated from the same in-memory document.
+- **JSON chunking:** 30,000 characters per cell (Excel's limit is 32,767; the margin covers characters
+  that Excel counts as two UTF-16 units). JSON cells are never cleaned or truncated; other sheets may
+  truncate very long supporting HTML for display, and the full text stays in the JSON.
+- **Exactness proven, not assumed:** the check rebuilds from the cells and compares SHA-256, including
+  after a round trip through real Excel.
+- **No formulas:** every text cell is forced to string type (formula-injection safety).
+- **Rejected candidates and route observations are in the report**, so a reviewer can see what was
+  considered and why, not only the conclusions.

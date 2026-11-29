@@ -168,7 +168,30 @@ def cmd_findings(args):
 
 
 def cmd_report(args):
-    print(f"[report] would write Excel workbook to {args.out}  (built in Step 9)")
+    from . import report
+    if args.check:
+        r = report.check_workbook(args.check)
+        print(f"[report --check] {args.check}")
+        print(f"  chunks             : {r['chunks']}  ({r['chars']} characters)")
+        print(f"  stored SHA-256     : {r['stored_sha256']}")
+        print(f"  rebuilt SHA-256    : {r['rebuilt_sha256']}")
+        print(f"  valid JSON         : {r['valid_json']}  ({r['dealers_in_json']} dealers)")
+        if args.extract:
+            Path(args.extract).write_text(r["json"], encoding="utf-8")
+            print(f"  rebuilt JSON saved : {args.extract}")
+        print("  RESULT: " + ("PASS - JSON rebuilt exactly" if r["passed"] else "FAIL - JSON does not match"))
+        return 0 if r["passed"] else 1
+    con = db.connect(args.db)
+    root = evidence_root(args)
+    out = Path(args.out) if args.out else (
+        config.REPORTS_DIR / "gmc_dealer_audit.xlsx" if Path(args.db).resolve() == Path(config.DB_PATH).resolve()
+        else Path(args.db).with_name(Path(args.db).stem + "_report.xlsx"))
+    data = report.build_report_data(con, root)
+    r = report.write_workbook(data, out)
+    print(f"[report] {r['path']}")
+    print(f"  dealers {r['dealers']} | profiles {r['profiles']} | findings {r['findings']} | evidence files {r['evidence_files']}")
+    print(f"  embedded JSON: {r['json_chars']} chars in {r['chunks']} chunk(s), SHA-256 {r['json_sha256']}")
+    return 0
 
 
 def build_parser():
@@ -221,7 +244,9 @@ def build_parser():
     s.set_defaults(func=cmd_findings)
 
     s = sub.add_parser("report", help="build the Excel workbook")
-    s.add_argument("--out", default=str(config.REPORTS_DIR / "gmc_dealer_audit.xlsx"))
+    s.add_argument("--out", default=None, help="workbook path (default: reports/gmc_dealer_audit.xlsx, or <db>_report.xlsx)")
+    s.add_argument("--check", default=None, metavar="XLSX", help="rebuild the embedded JSON from a workbook and verify its SHA-256")
+    s.add_argument("--extract", default=None, metavar="JSON", help="with --check: also save the rebuilt JSON here")
     s.set_defaults(func=cmd_report)
     return p
 

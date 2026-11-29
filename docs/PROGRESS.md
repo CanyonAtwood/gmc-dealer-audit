@@ -15,7 +15,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 6 — Evidence store + hashing | ✅ | 10:15 PM | Step 6: evidence store + integrity verification |
 | 7 — Parallel workers + crash recovery | ✅ | 10:38 PM | Step 7: supervisor, parallel workers, crash recovery, resume |
 | 8 — Findings rules | ✅ | 10:48 PM | Step 8: findings engine |
-| 9 — Excel report | ⏳ next | | |
+| 9 — Excel report | ✅ | 10:55 PM | Step 9: Excel report with embedded JSON |
+| 10 — Full live run (20 dealers) | ⏳ next | | |
 
 ---
 
@@ -351,3 +352,33 @@ never changed.
 5. **Severity:** a missing field on the main listing was first rated high. It was lowered to medium so that
    "Needs attention" is kept for problems that stop customers reaching the store, matching the plan's
    "Completed + missing hours = Gaps found".
+
+## Step 9 — Excel report (✅ 10:55 PM CST)
+
+`audit/report.py` builds **one data document** and writes every sheet **and** the embedded JSON from
+it, so the workbook can't disagree with its own JSON. `python -m audit report` writes the workbook;
+`python -m audit report --check <xlsx> [--extract out.json]` rebuilds the JSON from the cells and
+checks its SHA-256.
+
+| Sheet | Contents |
+|---|---|
+| Summary | run details (UTC, dealer-list CSV hash, evidence folder, JSON SHA-256), **audit status × profile health** grid, findings by type and severity, **remaining review items**, how to read the report |
+| Dealers | one row per dealer: audit status, profile health (colour-coded), counts, key findings, **recommended actions**, review items, attempts, final disposition |
+| Findings | one row per finding: severity, profile, detail, action, evidence folders |
+| Profiles | one row per **attributed Google profile** (never merged): the 6 fields as Google displays them, closed/claim status, website check + redirect chain, attribution reasons, source URL, UTC time, evidence |
+| Fields | dealer × profile × field: status, value, note, supporting HTML |
+| Rejected candidates | lookalike listings ruled out, with the reasons |
+| Route observations | every search route and what it returned (challenges, timeouts, results) |
+| Attempt history | every attempt: what failed, what was decided, final job status and disposition |
+| Evidence | every evidence file: path, SHA-256, bytes, source URL, UTC time |
+| JSON | the full JSON in numbered cells of ≤ 30,000 characters + total length + SHA-256 |
+
+**✅ Checkpoint 9** (8-dealer Checkpoint 7 database). Proof: [checkpoints/step9_report_and_json_check.txt](checkpoints/step9_report_and_json_check.txt)
+- ✅ Workbook built: 8 dealers, 28 profiles, 21 findings, 613 evidence files; **731,573-character JSON in 25 chunks**.
+- ✅ `report --check` → JSON rebuilt from the cells; **SHA-256 matches**, valid JSON with 8 dealers.
+- ✅ **Real Excel 16** (via COM) opened it with all 10 sheets. **Excel then re-saved a copy**, and the JSON
+  rebuilt from Excel's copy has the **same SHA-256**, so Excel preserved every character.
+- ✅ **No formulas anywhere:** text that starts with `=` (e.g. a hostile business name) is stored as text,
+  which guards against spreadsheet formula injection from scraped data.
+- ✅ `pytest`: **57 of 57** (adds sheet/dealer coverage, exact JSON rebuild across many odd-sized chunks,
+  tamper detection on an edited chunk, no-formula guarantee, Excel cell-size limit).

@@ -1,0 +1,23 @@
+# Checkpoint 9 - Excel report (8-dealer Checkpoint 7 database)
+
+$ python -m audit --db state/checkpoint7.db report
+[report] state\checkpoint7_report_cp9.xlsx
+  dealers 8 | profiles 28 | findings 21 | evidence files 613
+  embedded JSON: 731573 chars in 25 chunk(s), SHA-256 24f3d2a30c02354362e29906fee7dd7c147bc8345bb1b6f8bb1e45077b1a84f7
+
+$ python -m audit report --check state/checkpoint7_report_cp9.xlsx
+[report --check] state/checkpoint7_report_cp9.xlsx
+  chunks             : 25  (731573 characters)
+  stored SHA-256     : 24f3d2a30c02354362e29906fee7dd7c147bc8345bb1b6f8bb1e45077b1a84f7
+  rebuilt SHA-256    : 24f3d2a30c02354362e29906fee7dd7c147bc8345bb1b6f8bb1e45077b1a84f7
+  valid JSON         : True  (8 dealers)
+  RESULT: PASS - JSON rebuilt exactly
+
+# Round trip through real Excel 16: opened + SaveAs by Excel (COM), then rebuilt from Excel's copy:
+$ python -m audit report --check state/checkpoint7_report_saved_by_excel.xlsx
+[report --check] state/checkpoint7_report_saved_by_excel.xlsx
+  chunks             : 25  (731573 characters)
+  stored SHA-256     : e28b6e0d53307a1295a3c4edf5501665435674a94bc27624aad7fc0629acb959
+  rebuilt SHA-256    : e28b6e0d53307a1295a3c4edf5501665435674a94bc27624aad7fc0629acb959
+  valid JSON         : True  (8 dealers)
+  RESULT: PASS - JSON rebuilt exactly
