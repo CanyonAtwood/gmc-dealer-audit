@@ -181,8 +181,9 @@ def locked(con):
     try:
         yield con
         con.execute("COMMIT")
-    except Exception:
-        con.execute("ROLLBACK")
+    except BaseException:                 # BaseException: Ctrl+C (KeyboardInterrupt) must roll back too
+        if con.in_transaction:
+            con.execute("ROLLBACK")
         raise
 
 

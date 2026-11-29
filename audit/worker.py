@@ -108,7 +108,8 @@ def discover(page, con, dealer_row, attempt_id, writer, heartbeat=lambda: None, 
         primary = min(owned, key=match.primary_rank)
         name_words = match.distinctive(primary["name"]) | match.distinctive(d["dealer_name"])
         sweep = []
-        for section in [x["title"] for x in primary.get("hours_sections", []) if x.get("title")]:
+        for section in [x["title"] for x in primary.get("hours_sections", [])
+                        if x.get("title") and not extract.is_hours_status(x["title"])]:
             if section and section != primary["name"]:
                 sweep.append(("sweep:hours_pane_section", f"{section} {d['city']} {d['state']}"))
         for dept in ("service", "parts", "collision"):
@@ -258,6 +259,8 @@ def run_worker(db_path, evidence_root, worker_id="w1", role="collector", only_de
                 job = None
                 done += 1
         except KeyboardInterrupt:
+            if con.in_transaction:            # Ctrl+C may land in the middle of a database write
+                con.execute("ROLLBACK")
             if job is not None:
                 db.release_jobs(con, "interrupted", "stopped by user (Ctrl+C)", worker_id)
                 log(f"[{worker_id}] stopped: {job['dealer']['dealer_name']} put back in the queue")

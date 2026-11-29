@@ -97,9 +97,9 @@ def cmd_worker(args):
 
 def cmd_status(args):
     print(f"GMC dealer audit v{__version__}")
-    print(f"  dealer list : {config.DEALERS_CSV}  exists={config.DEALERS_CSV.exists()}")
+    print(f"  default dealer list : {config.DEALERS_CSV}  exists={config.DEALERS_CSV.exists()}")
     print(f"  database    : {args.db}  exists={Path(args.db).exists()}")
-    print(f"  evidence    : {config.EVIDENCE_DIR}")
+    print(f"  evidence    : {evidence_root(args)}")
     print(f"  reports     : {config.REPORTS_DIR}")
     from .browser import master_ready
     print(f"  google login: {'master profile ready' if master_ready() else 'NOT ready (run: python -m audit login)'}")
@@ -114,9 +114,13 @@ def cmd_status(args):
         hist = db.exception_history(con)
         print(f"  exceptions  : {len(hist)}")
         for e in hist:
-            print(f"    #{e['attempt_id']} {e['dealer_name']} attempt {e['attempt_no']} "
-                  f"[{e['worker_id']}/{e['worker_role']}] {e['outcome']}: {e['error_type']} "
-                  f"- {e['error_message']} -> {e['retry_decision']} (job: {e['job_status']})")
+            msg = e["error_message"] or ""
+            if not args.full:                     # one clean line; full traceback stays in the database
+                msg = msg.strip().splitlines()[0][:140] if msg.strip() else ""
+            print(f"    #{e['attempt_id']} {e['dealer_name']} | attempt {e['attempt_no']} on {e['worker_id']} ({e['worker_role']})")
+            print(f"        what failed : {e['outcome']} / {e['error_type']} - {msg}")
+            print(f"        decision    : {e['retry_decision']}")
+            print(f"        final status: job {e['job_status']}" + (f" ({e['final_disposition']})" if e['final_disposition'] else ""))
 
 
 def cmd_verify(args):
@@ -231,7 +235,8 @@ def build_parser():
     s.set_defaults(func=cmd_worker)
 
     s = sub.add_parser("status", help="show job progress")
-    s.add_argument("--exceptions", action="store_true", help="show full exception history")
+    s.add_argument("--exceptions", action="store_true", help="show the exception history (what failed, decision, final status)")
+    s.add_argument("--full", action="store_true", help="with --exceptions: include full error tracebacks")
     s.set_defaults(func=cmd_status)
 
     s = sub.add_parser("verify", help="re-check SHA-256 of every evidence file")

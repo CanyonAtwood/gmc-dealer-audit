@@ -124,3 +124,11 @@ def test_website_check_follows_redirect_chain(browser):
     assert r["redirect_chain"] == [f"{base}/old", f"{base}/new"]
     assert r["final_url"] == f"{base}/new" and r["redirected"] and r["verdict"] == "ok"
     assert r["title"] == "Dealer Home"
+
+
+
+def test_hours_status_line_is_not_a_department_name():
+    assert extract.is_hours_status("Closed · Opens 9 AM Mon")
+    assert extract.is_hours_status("Open 24 hours")
+    assert not extract.is_hours_status("Covert Buick GMC of Austin Service Center")
+    assert not extract.is_hours_status("Opelika Chevrolet Buick GMC")

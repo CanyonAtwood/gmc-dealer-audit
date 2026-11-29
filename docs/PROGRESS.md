@@ -18,7 +18,7 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 9 — Excel report | ✅ | 10:55 PM | Step 9: Excel report with embedded JSON |
 | 10 — Full live run (20 dealers) | ✅ | 11:28 PM | Step 10: full 20-dealer run, report, final checks 34/34 |
 | Final checks | ✅ 34/34 | 11:28 PM | see TEST_RESULTS.md |
-| Demo rehearsal (section E) | ⏳ next | | |
+| Demo rehearsal (section E) | ✅ E1–E6 | 12:53 AM | see checkpoints/demo_rehearsal.md and DEMO_SCRIPT.md |
 
 ---
 
@@ -424,3 +424,16 @@ at many dealers (likely call-tracking numbers, flagged for confirmation); severa
    [checkpoints/final_B6_timeout_test.txt](checkpoints/final_B6_timeout_test.txt).
 6. **Privacy:** all 1,286 real evidence files and the reports were searched for the signed-in
    account's identity: none found.
+
+## Handoff demo rehearsal (✅ 12:53 AM CST)
+
+An outside review (Codex) pointed out that two reliability items had not been demonstrated end to
+end: adding 2 dealers had only been *loaded* (Checkpoint 3), never collected or reported, and no
+report rows had been verified by hand. All six items were then rehearsed on copies of the real run.
+Results: **E1–E6 PASS** → [checkpoints/demo_rehearsal.md](checkpoints/demo_rehearsal.md). The live script is
+[DEMO_SCRIPT.md](DEMO_SCRIPT.md), with helpers `tools/make_demo_copy.py`, `tools/trace_row.py` and `tools/ctrlc_demo.py`.
+
+**Real bugs found by rehearsing (fixed, tests added):** Ctrl+C inside a database write left the
+transaction open (rollback now covers Ctrl+C); a stopped run exits 130; `status --exceptions` is now
+readable; `status` shows the right evidence folder for any database; hours status lines are no longer
+treated as department names.

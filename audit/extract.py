@@ -161,6 +161,12 @@ def read_hours_sections(page) -> list[dict]:
     }""")
 
 
+def is_hours_status(title: str) -> bool:
+    """'Closed · Opens 9 AM Mon' / 'Open 24 hours' is an hours status line, not a department name."""
+    t = (title or "").strip()
+    return bool(re.match(r"^(Open|Closed|Closes|Opens)\b", t)) or "·" in t
+
+
 def hours_field(page, profile_name, add_prompt=None, selectors=SELECTORS) -> tuple[dict, list]:
     """Weekly hours for THIS profile only (department sections belong to other profiles)."""
     try:

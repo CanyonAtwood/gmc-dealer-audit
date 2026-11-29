@@ -150,3 +150,15 @@ def test_shared_google_pacing_spaces_out_navigations(con):
 def test_work_remaining_by_role(con):
     assert db.work_remaining(con, "collector")["pending_for_role"] == 20
     assert db.work_remaining(con, "qa")["pending_for_role"] == 0
+
+
+
+def test_ctrl_c_inside_a_write_rolls_back_and_leaves_no_open_transaction(con):
+    import pytest
+    with pytest.raises(KeyboardInterrupt):
+        with db.locked(con):
+            con.execute("UPDATE jobs SET status='done'")
+            raise KeyboardInterrupt
+    assert not con.in_transaction
+    assert db.status_counts(con)["done"] == 0                       # the half-done write was rolled back
+    assert db.release_jobs(con, "interrupted", "x") == []           # and the next write works

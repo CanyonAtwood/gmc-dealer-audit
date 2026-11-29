@@ -84,6 +84,7 @@ def supervise(db_path, evidence_root, workers=2, qa_workers=0, crash_after=None,
 
     specs = [(f"w{i + 1}", "collector") for i in range(collectors)] + [(f"qa{i + 1}", "qa") for i in range(qa)]
     procs = {}
+    interrupted = False
 
     def start(wid, role, restarts=0, first=False):
         cmd = [sys.executable, "-m", "audit", "--db", str(db_path), "--evidence", str(evidence_root),
@@ -114,6 +115,7 @@ def supervise(db_path, evidence_root, workers=2, qa_workers=0, crash_after=None,
                 if rc != 130 and restarts < max_restarts and (left["pending_for_role"] or left["in_progress"]):
                     start(wid, role, restarts + 1)
     except KeyboardInterrupt:
+        interrupted = True
         log("[supervisor] Ctrl+C: stopping workers (each puts its current dealer back in the queue)...")
         for wid, (proc, _, _) in procs.items():
             try:
@@ -124,5 +126,7 @@ def supervise(db_path, evidence_root, workers=2, qa_workers=0, crash_after=None,
         if released:
             log(f"[supervisor] released {released}")
     c = db.status_counts(con)
-    log(f"[supervisor] end: {c}")
+    log(f"[supervisor] end: {c}" + ("  (stopped by Ctrl+C; run the same command again to resume)" if interrupted else ""))
+    if interrupted:
+        raise KeyboardInterrupt           # so `python -m audit run` exits with code 130
     return c

@@ -40,3 +40,16 @@ Run: `python tools/final_checks.py` at 2026-11-29 05:27 UTC against `audit.db` a
 | D5 | Source URLs, timestamps and evidence hashes | PASS | Evidence sheet: 1284 rows with SHA-256, source URL, UTC |
 | D6 | Actual JSON embedded; rebuilds exactly | PASS | 53 chunks, 1575453 chars, SHA-256 897463c1b8e6f7fe… matches stored |
 | D7 | Completed reviews distinguished from profile gaps (separate columns) | PASS | audit status values ['Completed']; health values ['Gaps found'] |
+
+## Handoff demo items (section E), rehearsed live
+
+See [docs/checkpoints/demo_rehearsal.md](docs/checkpoints/demo_rehearsal.md) and the script [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+| # | Requirement | Result | Evidence |
+|---|---|---|---|
+| E1 | Add two dealers, process them without editing collection logic | PASS | OH + WA rows added to a CSV copy; git status shows no code change; 22/22 done, report has 22 rows |
+| E2 | Stop after several dealers, resume without repeating work | PASS | real Ctrl+C after 3 → 3 done / 3 pending / 0 in progress, exit 130; resume skipped 3; every dealer 1 success |
+| E3 | Forced browser failure, recovery without losing evidence | PASS | automatic crash + window closed by hand → browser_crash, relaunch, retried; 20 + 6 evidence files of the failed attempts kept; verify PASS |
+| E4 | Manually verify 5 report rows against evidence | PASS | 5/5 rows: SHA-256 matches report + manifest; value found in saved Google page (tools/trace_row.py) |
+| E5 | Tampered evidence copy detected | PASS | one digit changed → exactly that file MODIFIED, FAIL, exit 1; original PASS |
+| E6 | Complete exception history | PASS | status --exceptions + Attempt history sheet: what failed → decision → final status |
