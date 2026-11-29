@@ -1,0 +1,55 @@
+# GMC Dealer Audit — Google Business Profile Audit Tool
+
+Browser automation tool (Python + Playwright, visible browsers) that audits Google Business
+Profiles for GMC dealerships and produces an evidence-backed Excel report.
+
+> Status: **in progress** — Step 1 (dealer master list) underway. See [TIME_LOG.md](TIME_LOG.md)
+> and [DECISIONS.md](DECISIONS.md).
+
+## Challenge requirements (summary)
+
+1. **Audit scope** — 20 GMC dealers across ≥5 states; list saved before collection. Per dealer:
+   GBP existence, all associated profiles (brand/department listings), six fields (name, address,
+   phone, website, category, full weekly hours), missing/conflicting/unavailable info,
+   duplicate/closed listings. Each profile kept separate.
+2. **Browser collection** — Playwright, visible browsers, direct Google search, JS rendering,
+   redirect following + destination verification, configurable parallel workers, resilience to
+   timeouts/crashes/layout changes/interrupted runs, accurate access-failure recording (incl.
+   HTTP-200 challenge pages). Design for 18 workers (4 reserved for QA/retries).
+3. **Evidence** — dealer + profile IDs, source URL, UTC timestamp, raw page evidence, parsed
+   fields with supporting text, attempt history, SHA-256 hashes. Distinguish
+   *displayed* / *explicitly missing* / *not observed* / *collection failure*. Never substitute
+   dealer-website data for Google data.
+4. **Excel report** — summary, dealer findings + actions, per-profile details, URLs/timestamps/
+   hashes, embedded JSON (chunked across numbered cells if long, exactly reconstructable).
+   Completed reviews distinguished from actual profile gaps.
+5. **Reliability demo** — stop/resume, forced browser failure + recovery, add 2 dealers with no
+   code changes, manually verify 5 rows, tamper detection, full exception history.
+
+## Repository layout
+
+```
+pull_gmc_dealers.py     Step 1: pulls the full GMC dealer list from gmc.com's official locator
+data/                   Dealer master list + raw source records + request log
+README.md               This file
+TIME_LOG.md             Actual time spent
+DECISIONS.md            Design decisions and rationale
+```
+
+## Step 1 — Dealer master list
+
+```bash
+pip install requests
+python pull_gmc_dealers.py
+```
+
+Pulls every GMC dealer from the endpoint behind `gmc.com/locate-gmc-dealer`, writing:
+
+| File | Contents |
+|---|---|
+| `data/gmc_dealers_all.csv` | One row per dealer (GM dealer ID, name, address, phones, website, lat/long) |
+| `data/gmc_dealers_raw.json` | Full raw GMC records (includes department hours) |
+| `data/pull_log.json` | Every request with UTC timestamp, attempt number, status, count |
+
+The 20 audit dealers will be selected from this list and frozen in a separate file before any
+Google collection begins.
