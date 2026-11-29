@@ -10,7 +10,7 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 1 — Lock 20-dealer list | ✅ | 8:44 PM | Step 1: locked audit dealer list |
 | 2 — Skeleton + command-line tool | ✅ | 8:56 PM | Step 2: project skeleton and command-line tool |
 | 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
-| 4 — One browser, one dealer | ⏳ next | | |
+| 4 — One browser, one dealer | 🔧 in progress, blocked by Google sign-in (see open issue) | | |
 
 ---
 
@@ -66,3 +66,29 @@ how it was verified, and any problems hit along the way. All times are CST.
 expected an ordinary worker to pick up the reclaimed job straight away, but by design ordinary
 workers take untried dealers first and QA workers take retries. The test was corrected to use a QA
 worker; the database code did not change.
+
+## Step 4 — One browser, one dealer (in progress)
+
+Probe findings are in DECISIONS.md D6: the Search reCAPTCHA arrives with HTTP 200, Maps works, the
+place IDs are in the URL, the selectors are stable, and Maps shows a signed-out "limited view" that
+hides the weekly hours.
+
+### ⚠️ Open issue: Google sign-in rejected (9:09 PM CST)
+
+Signing in through the tool's browser failed with *"Couldn't sign you in. This browser or app may not
+be secure."* Google blocks sign-in on automation-controlled browsers. Details are in DECISIONS.md D7.
+
+![Google sign-in rejected](checkpoints/step4_google_signin_rejected.png)
+
+**Resolution plan (each step has a checkpoint):**
+
+| # | Step | ✅ Checkpoint |
+|---|---|---|
+| R1 | Delete the failed attempt's profile `state/browser_profiles/login`. | The folder is gone. |
+| R2 | Open **ordinary Chrome, not controlled by Playwright**, with a separate profile folder `state/browser_profiles/google_master`, and sign in by hand. | Sign-in succeeds and no "rejected" page appears. |
+| R3 | In that same ordinary Chrome window, open Covert Buick GMC on Maps by hand and click "See more hours". | All 7 days are shown and there is no "limited view" notice. |
+| R4 | Close that Chrome window completely. | No Chrome window is using that profile folder. |
+| R5 | Change `audit/browser.py` so the tool **reuses** the signed-in profile (`launch_persistent_context` on that folder) instead of signing in itself. | The tool's Chrome opens Maps signed in, and the probe reads all 7 days of hours. |
+| R6 | Parallel workers: each worker gets its **own copy** of the signed-in profile (a Chrome profile can't be opened by two browsers at once). | 2 workers both open Maps in full view at the same time. |
+| R7 | **Fallback A:** if R5 still gets limited view, connect Playwright to an ordinary Chrome window that you start yourself (CDP connect on a custom profile folder). | Full view through the connected browser. |
+| R8 | **Fallback B:** if Google still blocks it, stay signed out and record hours as `not_observed` with the reason `limited_view`, saving today's open/closed status as partial evidence. Document it as a known limitation. | The report clearly shows that hours were not observed and why. |

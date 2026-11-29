@@ -82,3 +82,25 @@ than guesses.
 | 5 | The page shows a separate **"Covert Express Service and Oil Change"** listing, and the multi-result search "Buick GMC dealer Austin TX" returns **"Covert Buick GMC Bee Cave"** as a different profile. | Department and brand sweeps are needed. Each candidate is checked against the dealer's address before it is attributed to the dealer. |
 | 6 | Google Maps never reaches network-idle (`networkidle` timed out after 20 s). | Waits target specific elements or URLs, never network idle. |
 | 7 | **Signed-out "limited view":** Maps shows "You're seeing a limited view of Google Maps", and clicking "See more hours" does nothing. Only today's status ("Closed · Opens 9 AM Mon") is shown, not the full week. | The full weekly hours can't be observed while signed out. See D7 for how this is resolved. |
+
+## D7 — Google sign-in rejected in the automated browser (OPEN, 2026-11-28, 9:09 PM CST)
+
+**What happened:** `python -m audit login` opened installed Chrome through Playwright (`channel="chrome"`).
+After the account was entered, Google redirected to `accounts.google.com/v3/signin/rejected`:
+
+> **Couldn't sign you in.** This browser or app may not be secure. Try using a different browser.
+
+Chrome also showed a banner: *"You are using an unsupported command-line flag: --no-sandbox."*
+
+![Google sign-in rejected](docs/checkpoints/step4_google_signin_rejected.png)
+
+**Cause:** Google refuses to sign in browsers that are being driven by automation. Playwright
+starts Chrome with automation and debugging switches (including `--no-sandbox`, the switch named in
+the banner), and Google's sign-in page detects this. The account details were fine; the browser was
+what Google rejected.
+
+**No login was saved.** `state/google_auth.json` was not created, so the workers are unaffected.
+
+**Resolution plan:** see `docs/PROGRESS.md` → "Open issue: Google sign-in". Constraint: we won't use
+"stealth" tricks that hide automation from Google. A person signs in by hand in an ordinary browser,
+and the tool reuses that session.

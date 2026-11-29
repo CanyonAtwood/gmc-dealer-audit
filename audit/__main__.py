@@ -1,6 +1,7 @@
 """
 Command-line entry point.  Run from the project folder:
 
+    python -m audit login     sign in to Google once (unlocks full Maps view)
     python -m audit load      read data/audit_dealers.csv into the job database
     python -m audit run       collect Google profiles with visible browsers
     python -m audit status    show job progress and exceptions
@@ -27,6 +28,12 @@ def cmd_load(args):
     print(f"  jobs now       : {db.status_counts(con)}")
 
 
+def cmd_login(args):
+    from .browser import interactive_login
+    ok = interactive_login()
+    return 0 if ok else 1
+
+
 def cmd_run(args):
     print(f"[run] would start {args.workers} visible browser worker(s)  (built in Steps 4 + 7)")
 
@@ -37,6 +44,7 @@ def cmd_status(args):
     print(f"  database    : {args.db}  exists={Path(args.db).exists()}")
     print(f"  evidence    : {config.EVIDENCE_DIR}")
     print(f"  reports     : {config.REPORTS_DIR}")
+    print(f"  google login: {'saved' if config.AUTH_STATE.exists() else 'NOT saved (run: python -m audit login)'}")
     if not Path(args.db).exists():
         print("  (no database yet: run `python -m audit load` first)")
         return
@@ -71,6 +79,9 @@ def build_parser():
     s = sub.add_parser("load", help="load dealers from CSV into the job database")
     s.add_argument("--csv", default=str(config.DEALERS_CSV), help="dealer list CSV")
     s.set_defaults(func=cmd_load)
+
+    s = sub.add_parser("login", help="sign in to Google once in a visible browser (unlocks full Maps view)")
+    s.set_defaults(func=cmd_login)
 
     s = sub.add_parser("run", help="collect Google profiles with visible browsers")
     s.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS, help="parallel browsers")

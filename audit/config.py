@@ -11,3 +11,4 @@ DEALERS_CSV = DATA_DIR / "audit_dealers.csv"   # the locked input list
 DB_PATH = STATE_DIR / "audit.db"                # job tracking database
 
 DEFAULT_WORKERS = 2
+AUTH_STATE = STATE_DIR / "google_auth.json"     # saved Google login (never committed: state/ is gitignored)
