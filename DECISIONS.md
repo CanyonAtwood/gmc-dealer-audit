@@ -41,3 +41,10 @@ Each response returns **at most 50 dealers**, whatever `desiredCount` or `distan
 
 Expected size: around 1,650 dealers, matching third-party counts (ScrapeHero 1,648;
 LocationsCloud 1,665).
+
+## D4 — Pull result (2026-11-28, ~8:18 PM CST)
+
+**1,649 dealers across 54 states/territories, 386 requests, 0 failed squares.** This matches
+ScrapeHero's published count (1,649) and its Texas count (142) exactly, which independently
+confirms the grid gave full coverage. Top states: TX 142, IL 81, MI 76, OH 76, CA 73, PA 68,
+FL 64, NY 59, NC 58, WI 53.

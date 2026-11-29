@@ -3,7 +3,7 @@
 Browser automation tool (Python + Playwright, visible browsers) that audits Google Business
 Profiles for GMC dealerships and produces an evidence-backed Excel report.
 
-> Status: **in progress** — Step 1 (dealer master list) underway. See [TIME_LOG.md](TIME_LOG.md)
+> Status: **in progress** — Step 1 complete: 1,649 GMC dealers pulled. See [TIME_LOG.md](TIME_LOG.md)
 > and [DECISIONS.md](DECISIONS.md).
 
 ## Challenge requirements (summary)
