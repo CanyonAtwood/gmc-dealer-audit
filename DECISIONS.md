@@ -122,3 +122,21 @@ and the tool reuses that session.
 - Weekly hours hook: `button[data-value][jsaction*="openhours"]` holds e.g. `"Monday, 9 AM–8 PM"`.
   Department sections in the hours pane carry `aria-label="Show open hours for the week"`.
 - Profiles and logins live in `state/`, which is gitignored and never pushed.
+
+## D9 — Field status rules, attribution refinements, redaction (Step 5, 2026-11-28)
+
+- **Field statuses:** `displayed` (value shown, element HTML kept as support), `explicitly_missing`
+  (Google shows an "Add website"/"Add hours"-type prompt), `not_observed` (page loaded, no value and
+  no prompt), `collection_failure` (reading the field threw). Hours count as displayed only when day
+  rows are read; an incomplete week is flagged in the note.
+- **Read order:** the hours pane replaces the overview panel, so the other 5 fields are read first.
+- **This profile's hours only:** the hours pane also lists department sections. Only the section
+  whose title equals the profile name (or the first section) is used for this profile.
+- **Website check is separate:** redirects are followed in a new tab and the result is stored in
+  `website_check_json`. Dealer-site content never fills a Google field.
+- **Primary choice:** GMC in the name first, then same street address, then distance. Other-brand
+  listings at the site are `brand`; service/parts/body/lube listings are `department`.
+- **Address matching:** highway spellings normalised; GMC's pin can be ~2 mi off, so a full-name +
+  street-number + auto-category match within 5 mi also counts.
+- **Privacy redaction:** signed-in pages carry the account's email, name and avatar URL. These are
+  blanked out before saving and hashing, with counts recorded. Business content is untouched.

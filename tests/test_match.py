@@ -35,3 +35,35 @@ def test_brand_listing_for_multi_brand_store():
          "city": "Waxahachie", "latitude": "32.40", "longitude": "-96.85"}
     v = match.assess(d, place("Legacy Chevrolet of Waxahachie", "1200 N Hwy 77, Waxahachie, TX", 32.4001, -96.8501, "Chevrolet dealer"))
     assert v["belongs"] and v["role"] == "brand"
+
+
+def test_highway_spellings_match():
+    assert match.street_key("21500 HWY 27") == match.street_key("21500 US-27, Lake Wales, FL 33859") == ("21500", "HWY27")
+    assert match.street_key("1200 N HIGHWAY 77")[1] == match.street_key("1200 N US Highway 77")[1] == "HWY77"
+    assert match.street_key("11750 RESEARCH BLVD") == ("11750", "RESEARCH")   # ordinary streets unchanged
+    assert match.street_key("1019 E STATE ST") == ("1019", "STATE")            # 'State St' is not a highway
+
+
+def test_name_and_number_match_when_gmc_pin_is_off():
+    d = {"dealer_name": "HUSTON GMC", "address": "21500 HWY 27", "city": "LAKE WALES",
+         "latitude": "27.9002", "longitude": "-81.6007"}
+    v = match.assess(d, place("Huston GMC", "21500 US-27, Lake Wales, FL 33859", 27.928, -81.60))
+    assert v["belongs"] and v["role"] == "primary"
+
+
+def test_brand_listing_when_dealer_name_has_no_brand():
+    d = {"dealer_name": "RICK BOKMAN, INC.", "address": "1019 E STATE ST", "city": "OLEAN",
+         "latitude": "42.0870", "longitude": "-78.4180"}
+    v = match.assess(d, place("Buick at RICK BOKMAN, INC.", "1019 E State St, Olean, NY 14760", 42.0871, -78.4181, "Buick dealer"))
+    assert v["belongs"] and v["role"] == "brand"
+
+
+def test_other_franchise_at_same_site_is_a_brand_listing_not_the_primary():
+    d = {"dealer_name": "HUSTON GMC", "address": "21500 HWY 27", "city": "LAKE WALES",
+         "latitude": "27.9002", "longitude": "-81.6007"}
+    gmc = match.assess(d, place("Huston GMC", "21500 US-27, Lake Wales, FL", 27.928, -81.60))
+    cad = match.assess(d, place("Huston Cadillac", "21500 US-27, Lake Wales, FL", 27.928, -81.60, "Cadillac dealer"))
+    assert gmc["role"] == "primary" and cad["role"] == "brand"
+    ranked = sorted([{"name": "Huston Cadillac", "attribution": cad}, {"name": "Huston GMC", "attribution": gmc}],
+                    key=match.primary_rank)
+    assert ranked[0]["name"] == "Huston GMC"

@@ -82,6 +82,9 @@ CREATE TABLE IF NOT EXISTS profiles (
     google_category   TEXT,
     ids_json          TEXT,                     -- every Google ID seen (cid, feature_id, place_id, kg_mid, lat/lon)
     attribution_json  TEXT,                     -- why it was (or wasn't) attributed: distance, address, name words
+    business_status   TEXT,                     -- operational_or_not_stated / permanently_closed / temporarily_closed
+    website_check_json TEXT,                    -- redirect chain + final destination of the listed website
+    extraction_json   TEXT,                     -- layout_suspect flag, hours-pane sections
     source_url        TEXT,
     collected_utc     TEXT,
     UNIQUE (dealer_id, google_profile_id)
@@ -154,6 +157,11 @@ def _migrate(con):
             con.execute("DROP TABLE profiles")
         else:
             raise RuntimeError("profiles table has old shape and data; migrate manually")
+    # Step 5 added columns: add them to existing databases without losing rows
+    cols = [r[1] for r in con.execute("PRAGMA table_info(profiles)")]
+    for col in ("business_status", "website_check_json", "extraction_json"):
+        if cols and col not in cols:
+            con.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT")
 
 
 @contextmanager
@@ -323,6 +331,29 @@ def upsert_profile(con, dealer_id, attempt_id, p):
             (dealer_id, p["google_profile_id"], attempt_id, int(p["belongs"]), p.get("role"), p.get("route"),
              p.get("name"), p.get("address"), p.get("category"), json.dumps(p.get("ids", {})),
              json.dumps(p.get("attribution", {})), p.get("url"), utc_now()))
+
+
+def save_extraction(con, dealer_id, google_profile_id, ext, website_check):
+    """Store the 6 fields (one row each) + status + website check for one profile."""
+    with locked(con):
+        pk = con.execute("SELECT profile_pk FROM profiles WHERE dealer_id=? AND google_profile_id=?",
+                         (dealer_id, google_profile_id)).fetchone()[0]
+        for name, f in ext["fields"].items():
+            con.execute(
+                "INSERT INTO fields (profile_pk, field_name, status, value, supporting_text) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(profile_pk, field_name) DO UPDATE SET status=excluded.status, "
+                "value=excluded.value, supporting_text=excluded.supporting_text",
+                (pk, name, f["status"], json.dumps(f["value"]) if f["value"] is not None else None,
+                 json.dumps({"support": f["supporting_text"], "note": f["note"]})))
+        con.execute(
+            "UPDATE profiles SET business_status=?, website_check_json=?, extraction_json=? WHERE profile_pk=?",
+            (ext["status"]["business_status"], json.dumps(website_check),
+             json.dumps({"layout_suspect": ext["layout_suspect"], "hours_sections": ext["hours_sections"],
+                         "status": ext["status"]}), pk))
+
+
+def fields_for(con, profile_pk):
+    return {r["field_name"]: dict(r) for r in con.execute("SELECT * FROM fields WHERE profile_pk=?", (profile_pk,))}
 
 
 def profiles_for(con, dealer_id):

@@ -20,7 +20,7 @@ from playwright.sync_api import Error as PWError
 from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
 
-from . import db, google, match
+from . import db, extract, google, match
 from .browser import open_worker_context
 
 FAIL_OUTCOMES = {"challenge_page", "consent_interstitial", "timeout", "error"}
@@ -76,6 +76,8 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
             results["profiles"].append(prof)
             mark = "BELONGS" if verdict["belongs"] else "rejected"
             log(f"      {mark:<8} {verdict['role'] or '':<10} {place['name']}  ({key})  {'; '.join(verdict['reasons'][:2])}")
+            if verdict["belongs"]:
+                collect_fields(page, con, did, attempt_id, prof, d, record)
 
     # 1-2: name routes
     obs = record(google.google_search(page, name_q))
@@ -95,12 +97,10 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
     # 5: department / brand sweep around the primary
     owned = [p for p in results["profiles"] if p["belongs"]]
     if owned:
-        primary = min(owned, key=lambda p: (not p["attribution"]["same_address"],
-                                            p["attribution"]["distance_mi"] or 99))
+        primary = min(owned, key=match.primary_rank)
         name_words = match.distinctive(primary["name"]) | match.distinctive(d["dealer_name"])
         sweep = []
-        google.open_place(page, primary["url"])                  # back to the primary profile
-        for section in google.hours_pane_sections(page):
+        for section in [x["title"] for x in primary.get("hours_sections", []) if x.get("title")]:
             if section and section != primary["name"]:
                 sweep.append(("sweep:hours_pane_section", f"{section} {d['city']} {d['state']}"))
         for dept in ("service", "parts", "collision"):
@@ -112,11 +112,17 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
             obs = record(google.maps_search(page, q, route))
             consider(obs["candidates"], route, name_filter=name_words)
 
-    # Primary vs possible duplicates: one primary, any other "primary-looking" ones get flagged
+    # Primary vs possible duplicates: one primary, any other "primary-looking" ones get flagged.
+    # If every listing is a brand/department listing, the best brand listing is the primary.
     owned = [p for p in results["profiles"] if p["belongs"]]
+    if owned and not any(p["role"] == "primary" for p in owned):
+        cand = [p for p in owned if p["role"] == "brand"] or owned
+        best = min(cand, key=match.primary_rank)
+        best["role"] = "primary"
+        db.upsert_profile(con, did, attempt_id, best)
     prim = [p for p in owned if p["role"] == "primary"]
     if len(prim) > 1:
-        keep = min(prim, key=lambda p: (not p["attribution"]["same_address"], p["attribution"]["distance_mi"] or 99))
+        keep = min(prim, key=match.primary_rank)
         for p in prim:
             if p is not keep:
                 p["role"] = "possible_duplicate"
@@ -127,6 +133,21 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
         raise CollectionFailed("all Maps routes failed: " +
                                ", ".join(f"{o['route']}={o['outcome']}" for o in maps_obs))
     return results
+
+
+def collect_fields(page, con, did, attempt_id, prof, dealer, record):
+    """Step 5: read the 6 fields on the open profile, then check the listed website."""
+    ext = extract.extract_profile(page)
+    prof["hours_sections"] = ext["hours_sections"]
+    site = ext["fields"]["website"]
+    href = site["value"]["href"] if site["status"] == "displayed" else None
+    wc = extract.check_website(page.context, href, dealer.get("website"))
+    db.save_extraction(con, did, prof["google_profile_id"], ext, wc)
+    summary = " ".join(f"{k}={v['status'].split('_')[0][:4]}" for k, v in ext["fields"].items())
+    print(f"               fields: {summary} | {ext['status']['business_status']} | website: {wc.get('verdict', wc.get('reason'))}")
+    if ext["layout_suspect"]:
+        record({"route": "extract", "query": prof["name"], "url": prof["url"], "outcome": "layout_changed",
+                "detail": {k: v["status"] for k, v in ext["fields"].items()}})
 
 
 def classify_error(e: Exception) -> str:

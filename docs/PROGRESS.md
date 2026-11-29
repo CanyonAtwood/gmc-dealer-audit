@@ -11,7 +11,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 2 — Skeleton + command-line tool | ✅ | 8:56 PM | Step 2: project skeleton and command-line tool |
 | 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
 | 4 — One browser, one dealer | ✅ | 9:39 PM | Step 4: discovery worker |
-| 5 — Read the 6 fields | ⏳ next | | |
+| 5 — Read the 6 fields | ✅ | 10:00 PM | Step 5: field extraction |
+| 6 — Evidence store + hashing | ⏳ next | | |
 
 ---
 
@@ -149,3 +150,52 @@ classification). New tables: `observations` (what each route saw) and a wider `p
 **Problem hit and resolved:** the hours-pane section titles came with a hidden icon glyph on a line
 of its own, which put stray line breaks into the sweep queries and stopped the "same as primary"
 check from matching. The fix keeps only the last real text line.
+
+## Step 5 — Read the 6 fields (✅ 10:00 PM CST)
+
+`audit/extract.py` reads **name, address, phone, website, category and weekly hours** from each
+attributed profile. Each field gets exactly one status: `displayed`, `explicitly_missing`,
+`not_observed` or `collection_failure`. The value and the supporting element HTML are both saved.
+Also recorded per profile: closed flags, **claimed/unclaimed**, "Located in", and a **website
+check** that follows HTTP and JavaScript redirects. The website check is stored separately and
+never changes a Google field.
+
+**✅ Checkpoint 5**
+- ✅ Live runs on Covert Buick GMC (3 profiles), Huston GMC (4) and Rick Bokman (4): all 6 fields
+  were displayed on every profile except one hours row (below).
+- ✅ Visual comparison: the saved fields match the screenshots for Covert Buick GMC (hours Sat 9–7,
+  Sun closed, Mon–Fri 9–8) and "Buick at RICK BOKMAN, INC." (1019 E State St, Buick dealer,
+  (716) 372-8633, rickbokmaninc.com, no hours row).
+- ✅ **not_observed vs explicitly_missing:** "Buick at RICK BOKMAN, INC." has no hours row and no
+  "Add hours" prompt, so it is `not_observed`. A synthetic page with "Add website" / "Add hours"
+  prompts gives `explicitly_missing`. (No live profile with an Add prompt has been found yet.)
+- ✅ **Layout change:** `AUDIT_BREAK_SELECTORS=address,phone,website,category` on Patriot Buick GMC
+  → those fields `not_observed`, never "missing"; 5 `layout_changed` observations; the working
+  fields (name, hours) were still read.
+- ✅ **Redirect chain:** Huston GMC Parts Department lists `hustoncadillacbuickgmc.com/service`
+  → redirects to `hustongmc.com/service` (matches GMC's record). Verdict `redirects_to_other_domain`.
+- ✅ `pytest`: **32 of 32** passed, including extraction against real captured pages (offline, JS
+  off, network blocked) and a real HTTP 301 redirect served locally.
+
+**Findings already visible (these feed Step 8):**
+- "Buick at RICK BOKMAN, INC." and "Rick Bokman Auto Body" are **unclaimed** ("Claim this business").
+- Huston GMC Parts Department's Google address (19510 US-27) differs from the store's (21500 US-27).
+- Google names differ from GMC's records (e.g. "Ancira Patriot Buick GMC").
+
+**Problems hit and resolved:**
+1. Department profiles showed hours as not observed. **Cause:** department pages show the week
+   **inline**, with no "See more hours" button. **Fix:** read the inline table first.
+2. **Huston GMC was reported as having no profile, which was wrong.** GMC's list says
+   "21500 HWY 27" and Google says "21500 US-27", and GMC's pin is 1.9 mi off. **Fix:** highway
+   spellings are normalised (HWY 27 = US-27 = US Highway 27), and a full-name + street-number +
+   auto-category match within 5 mi also counts. Tests were added.
+3. Huston Cadillac (same site) was chosen as primary and Huston GMC was demoted to "possible
+   duplicate". **Fix:** a listing with GMC in its name ranks first for primary; other-brand
+   listings (Cadillac, Buick-only, Chevrolet-only) at the site are `brand` listings.
+4. "Buick at RICK BOKMAN, INC." was marked "possible duplicate". **Fix:** brand-only names are
+   `brand` listings.
+5. **Privacy:** signed-in pages contain the Google account's email, name, first name and avatar URL.
+   `audit/evidence.py` redacts them before anything is saved, and records the replacement counts.
+   The first version missed the standalone first name and the avatar URL; a plain-text search of the
+   fixtures caught this and the redaction was widened. A repo-wide search now finds no personal
+   info in any committed file.

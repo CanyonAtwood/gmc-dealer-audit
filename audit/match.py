@@ -41,21 +41,43 @@ def miles(a, b) -> float | None:
     return 2 * 3958.8 * math.asin(math.sqrt(h))
 
 
+HIGHWAY = re.compile(r"(?:U\.?S\.?|STATE ROUTE|STATE ROAD|STATE HWY|COUNTY ROAD|ROUTE|RTE|RT|SR|CR|"
+                     r"HWY|HIGHWAY|INTERSTATE|I)\b[\s-]*(?:HWY|HIGHWAY|ROAD|RD|ROUTE|RTE)?\b[\s-]*(\d+[A-Z]?)\b")
+
+
 def street_key(address: str) -> tuple[str | None, str | None]:
-    """('11750', 'RESEARCH') from '11750b Research Blvd Ste D, Austin, TX'."""
-    m = re.match(r"\s*(\d+)[A-Z]?\s+(?:[NSEW]\.?\s+|NORTH\s+|SOUTH\s+|EAST\s+|WEST\s+)?([A-Z0-9]+)",
-                 (address or "").upper())
-    return (m.group(1), m.group(2)) if m else (None, None)
+    """('11750', 'RESEARCH') from '11750b Research Blvd Ste D, Austin, TX'.
+    Highways are normalised so 'HWY 27', 'US-27' and 'US Highway 27' all become 'HWY27'."""
+    a = (address or "").upper()
+    m = re.match(r"\s*(\d+)[A-Z]?\s+(.*)", a)
+    if not m:
+        return (None, None)
+    num, rest = m.group(1), m.group(2)
+    rest = re.sub(r"^(?:[NSEW]\.?|NORTH|SOUTH|EAST|WEST)\s+", "", rest)
+    h = HIGHWAY.match(rest)
+    if h:
+        return (num, f"HWY{h.group(1)}")
+    w = re.match(r"([A-Z0-9]+)", rest)
+    return (num, w.group(1) if w else None)
 
 
 def role_of(google_name: str, dealer_name: str) -> str:
+    """department if the name says service/parts/body...; brand if it names a narrower brand set than
+    the dealer (e.g. 'Legacy Chevrolet' for 'Legacy Chevrolet GMC', or 'Buick at Rick Bokman' when
+    the dealer name has no brand); otherwise primary."""
     w = set(words(google_name))
     if w & DEPARTMENT_WORDS:
         return "department"
-    g_brands, d_brands = w & BRANDS, set(words(dealer_name)) & BRANDS
-    if g_brands and d_brands and g_brands != d_brands and g_brands < (d_brands | {"CHEVY"}):
-        return "brand"
-    return "primary"
+    g_brands = w & BRANDS
+    if not g_brands or "GMC" in g_brands:
+        return "primary"            # the GMC store itself, or a listing under the company name
+    return "brand"                  # Buick-only, Chevrolet-only, Cadillac ... listing at the same site
+
+
+def primary_rank(p: dict):
+    """Sort key for choosing THE primary: GMC in the name first, then same address, then distance."""
+    a = p["attribution"]
+    return ("GMC" not in set(words(p.get("name"))), not a["same_address"], a["distance_mi"] or 99)
 
 
 def assess(dealer: dict, place: dict) -> dict:
@@ -88,7 +110,16 @@ def assess(dealer: dict, place: dict) -> dict:
     if place.get("category"):
         reasons.append(f"category '{place['category']}'")
 
-    belongs = (same_address and (bool(shared) or auto_cat)) or (same_site and bool(shared))
+    same_number = bool(d_num and d_num == g_num)
+    d_words = distinctive(dealer["dealer_name"])
+    all_words = bool(d_words) and d_words <= distinctive(place.get("name"))
+    # GMC's own pin can be a mile or two off, so a full name match + same street number + auto
+    # category within 5 mi also counts ('HUSTON GMC' at '21500 HWY 27' vs Google '21500 US-27').
+    near = dist is not None and dist <= 5
+    name_and_number = same_number and all_words and auto_cat and near
+    if name_and_number and not same_address:
+        reasons.append("same street number + full name match + auto category within 5 mi")
+    belongs = (same_address and (bool(shared) or auto_cat)) or (same_site and bool(shared)) or name_and_number
     role = role_of(place.get("name"), dealer["dealer_name"]) if belongs else None
     return {"belongs": belongs, "role": role, "distance_mi": None if dist is None else round(dist, 3),
             "same_address": same_address, "shared_words": sorted(shared), "reasons": reasons}
