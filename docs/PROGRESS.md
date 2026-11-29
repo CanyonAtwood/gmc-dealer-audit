@@ -482,3 +482,9 @@ text contained "Add missing information … **Add hours**", but the tool had rec
 - **F7:** fresh `git clone` → venv → `pip install -r requirements.txt` → **65/65 tests pass**, `report --check` PASS on the
   committed report; status correctly says the Google login is not set up yet. README now opens with a tested **Quick start**.
 - **F6** (Ctrl+C from the VS Code terminal) needs a person at the keyboard. The audit itself stops cleanly on a real Ctrl+C (E2).
+
+## ⏸ Paused — 1:47 AM CST, 2026-11-29 (5 h 47 min used)
+
+Open items for session 2 (details in TIME_LOG.md): (1) the 'Add …' prompt fix doesn't work in **live** runs (Coggin
+Parts phone came out `not_observed` in the F6 attempt); (2) F6, Ctrl+C from the VS Code terminal; (3) optional sweep-name
+tweak. The delivered report/release (v1.1) is unaffected by (1): its corrections were made from saved evidence.
