@@ -66,3 +66,19 @@ collection runs.
   and "RICHARDSON-MIDLAND, INC." and "RICK BOKMAN, INC." (legal names that probably won't match
   the name on Google).
 - The audit tool only reads this CSV. Adding dealers means adding rows, with no code changes.
+
+## D6 — Step 4 probe findings: how Google really behaves (2026-11-28, ~9:10 PM CST)
+
+Before writing the worker, the probe scripts in `tools/` opened a visible browser on one dealer
+(Covert Buick GMC, Austin TX) and saved the pages, so the design rests on observed behavior rather
+than guesses.
+
+| # | Observation | Design consequence |
+|---|---|---|
+| 1 | **Google Search returned a reCAPTCHA "unusual traffic" page on the very first request, with HTTP 200** (URL `/sorry/index`). | Challenge detection must look at the URL and page content, never only the status code. A challenge is recorded as `challenge_page` and the tool moves on to the next discovery route. It is never treated as "no profile". |
+| 2 | **Google Maps loaded normally** and went straight to the place page. | Maps search is a reliable discovery route. |
+| 3 | The place URL carries stable IDs: feature ID `0x8644ccf12647257b:0x240e648fd9f8e57b` (the second hex number is the CID) and `/g/1tvw59vm`. List-result links also include the place ID `ChIJeyVHJvHMRIYRe-X42Y9kDiQ`. | The Google profile identifier is the CID / place ID, taken from the URL. |
+| 4 | Fields have stable hooks: `data-item-id="address"`, `"authority"` (website), `"phone:tel:+1…"`, `"oh"` (hours), category `button[jsaction*="category"]`, name in `h1`. Each has an `aria-label` such as "Address: …" or "Phone: …". | Extraction uses `data-item-id` and `aria-label`, not the obfuscated CSS class names. |
+| 5 | The page shows a separate **"Covert Express Service and Oil Change"** listing, and the multi-result search "Buick GMC dealer Austin TX" returns **"Covert Buick GMC Bee Cave"** as a different profile. | Department and brand sweeps are needed. Each candidate is checked against the dealer's address before it is attributed to the dealer. |
+| 6 | Google Maps never reaches network-idle (`networkidle` timed out after 20 s). | Waits target specific elements or URLs, never network idle. |
+| 7 | **Signed-out "limited view":** Maps shows "You're seeing a limited view of Google Maps", and clicking "See more hours" does nothing. Only today's status ("Closed · Opens 9 AM Mon") is shown, not the full week. | The full weekly hours can't be observed while signed out. See D7 for how this is resolved. |
