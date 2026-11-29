@@ -38,6 +38,15 @@ def _dealer_info(dealer_row: dict) -> dict:
             "city": dealer_row["city"], "state": dealer_row["state"], "zip": dealer_row["zip"]}
 
 
+def sweep_base(owned: list[dict]) -> dict:
+    """The listing whose name and hours-pane sections seed the department/brand sweep.
+    Prefer a listing already classed as primary. Without this, a department whose pin is a few metres
+    closer (e.g. 'Garber Chevrolet Buick GMC Service Center') was chosen, and the sweep searched for
+    '<Service Center name> service / parts / collision'."""
+    primaries = [p for p in owned if p.get("role") == "primary"]
+    return min(primaries or owned, key=match.primary_rank)
+
+
 def discover(page, con, dealer_row, attempt_id, writer, heartbeat=lambda: None, log=print):
     d = _dealer_info(dealer_row)
     did = dealer_row["dealer_id"]
@@ -105,7 +114,7 @@ def discover(page, con, dealer_row, attempt_id, writer, heartbeat=lambda: None, 
     # 5: department / brand sweep around the primary
     owned = [p for p in results["profiles"] if p["belongs"]]
     if owned:
-        primary = min(owned, key=match.primary_rank)
+        primary = sweep_base(owned)
         name_words = match.distinctive(primary["name"]) | match.distinctive(d["dealer_name"])
         sweep = []
         for section in [x["title"] for x in primary.get("hours_sections", [])

@@ -522,3 +522,14 @@ tweak. The delivered report/release (v1.1) is unaffected by (1): its corrections
   all 66 automated tests pass.
 - Two attempts to send Ctrl+C automatically through `tools/ctrlc_demo.py` ended about 2 s after start because its
   separate console window closed. The cause was not confirmed. Run directly in the shell, the helper worked normally.
+
+### ✅ Item 3: follow-up searches use the main listing
+
+- Sweep searches were built from whichever attributed listing ranked first by GMC-name, address, then distance, so a
+  department whose pin was a few metres closer could win (Garber: "Garber Chevrolet Buick GMC **Service Center** service").
+- New `worker.sweep_base()` prefers a listing already classed as primary; 2 tests added (68/68 pass).
+- **Live check (Garber):** sweeps now search "Garber Chevrolet Buick GMC service / parts / collision" and use the main
+  listing's hours-pane sections; same result as before (1 primary + 2 departments). Final roles were already correct
+  before this fix, so delivered results are unchanged.
+
+## ✅ Session 2 complete (4:18 PM CST): all open items closed
