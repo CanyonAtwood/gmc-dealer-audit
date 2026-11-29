@@ -437,3 +437,20 @@ Results: **E1–E6 PASS** → [checkpoints/demo_rehearsal.md](checkpoints/demo_r
 transaction open (rollback now covers Ctrl+C); a stopped run exits 130; `status --exceptions` is now
 readable; `status` shows the right evidence folder for any database; hours status lines are no longer
 treated as department names.
+
+### Bug found during the 5-row manual verification: "Add hours" prompt missed (fixed)
+
+While checking row 4 by hand (Findings row 41, "Buick at RICK BOKMAN, INC."), the saved Google page
+text contained "Add missing information … **Add hours**", but the tool had recorded hours as
+`not_observed` instead of `explicitly_missing`.
+- **Cause 1:** this prompt is a `<div role="button">` with no `aria-label`. The detector only read
+  `<button>` elements and elements with an `aria-label`.
+- **Cause 2:** its visible text starts with an icon glyph (U+E8B5), so "starts with *Add*" failed.
+- **Fix:** `extract._add_prompts` also reads `role="button"` elements by visible text, strips leading
+  icon glyphs, and recognises Google's `suggestHoursEdit` action hook as the "Add hours" prompt.
+- **The Step 5 test had locked in the wrong answer** (it asserted `not_observed` for this captured
+  page). It now asserts `explicitly_missing` with supporting text "Add hours". 64/64 tests pass.
+- Confirmed offline on the real run's saved page: hours → `explicitly_missing` ("Add hours"); the other
+  5 fields are unchanged.
+- **Not yet done (deliberately):** re-checking the other `not_observed` fields from the real run and
+  refreshing the report. The delivered report still shows the old status for this profile until then.

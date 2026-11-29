@@ -59,14 +59,29 @@ def _snippet(loc, n=1500):
 
 
 def _add_prompts(page) -> dict:
-    """Find Google's 'Add website' / 'Add hours' style prompts in the info panel."""
+    """Find Google's 'Add website' / 'Add hours' style prompts in the info panel.
+
+    The prompts appear in more than one form: <button aria-label="Add website">, and (under
+    "Add missing information") a <div role="button"> with NO aria-label whose visible text is
+    "Add hours". So we read aria-label OR visible text of buttons, role=button elements and labelled
+    elements. Google's 'suggestHoursEdit' action hook also marks the "Add hours" prompt."""
     found = {}
-    labels = page.locator("[role='main'] [aria-label], [role='main'] button").evaluate_all(
-        "els => els.map(e => (e.getAttribute('aria-label') || e.innerText || '').trim()).filter(t => t && t.length < 60)")
+    labels = page.locator(
+        "[role='main'] [aria-label], [role='main'] button, [role='main'] [role='button']"
+    ).evaluate_all(
+        # visible text can start with an icon glyph (e.g. U+E8B5 before 'Add hours'): strip non-letters first
+        "els => els.map(e => (e.getAttribute('aria-label') || e.innerText || '').trim().split('\\n')[0]"
+        ".replace(/^[^A-Za-z0-9]+/, '').trim()).filter(t => t && t.length < 60)")
     for text in labels:
         for field, rx in ADD_PROMPTS.items():
             if field not in found and rx.search(text):
                 found[field] = text
+    if "hours" not in found:
+        hook = page.locator("[role='main'] [jsaction*='suggestHoursEdit']").first
+        if hook.count():
+            text = re.sub(r"^[^A-Za-z0-9]+", "", (hook.inner_text() or "").strip().split("\n")[0]).strip()
+            if ADD_PROMPTS["hours"].search(text):
+                found["hours"] = text
     return found
 
 

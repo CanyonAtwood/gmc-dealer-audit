@@ -57,10 +57,14 @@ def test_full_week_read_only_for_this_profile(offline):
     assert "Covert Buick GMC of Austin Service Center" in titles        # department hours kept separate
 
 
-def test_profile_without_hours_or_add_prompt_is_not_observed_and_unclaimed(offline):
+def test_real_add_hours_prompt_is_explicitly_missing_and_unclaimed(offline):
+    # Real page: Google shows "Add missing information > Add hours" as a <div role="button"> with no
+    # aria-label. (An earlier version missed it and reported not_observed; found during the 5-row
+    # manual verification.)
     page = load(offline, "bokman_buick_overview.html")
-    h, _ = extract.hours_field(page, "Buick at RICK BOKMAN, INC.")
-    assert h["status"] == "not_observed"
+    ext = extract.extract_profile(page)
+    h = ext["fields"]["hours"]
+    assert h["status"] == "explicitly_missing" and h["supporting_text"] == "Add hours"
     st = extract.read_status(page)
     assert st["claim_status"] == "unclaimed" and st["located_in"] == "Rick Bokman Inc"
 
