@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "audit: status",  "type": "debugpy", "request": "launch", "module": "audit", "args": ["status"],  "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "audit: load",    "type": "debugpy", "request": "launch", "module": "audit", "args": ["load"],    "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "audit: run (2 workers)", "type": "debugpy", "request": "launch", "module": "audit", "args": ["run", "--workers", "2"], "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "audit: verify",  "type": "debugpy", "request": "launch", "module": "audit", "args": ["verify"],  "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "audit: report",  "type": "debugpy", "request": "launch", "module": "audit", "args": ["report"],  "cwd": "${workspaceFolder}", "console": "integratedTerminal" },
+    { "name": "pytest: all",    "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-v"],     "cwd": "${workspaceFolder}", "console": "integratedTerminal" }
+  ]
+}

@@ -1,0 +1,78 @@
+"""
+Command-line entry point.  Run from the project folder:
+
+    python -m audit load      read data/audit_dealers.csv into the job database
+    python -m audit run       collect Google profiles with visible browsers
+    python -m audit status    show job progress and exceptions
+    python -m audit verify    re-check SHA-256 hashes of every evidence file
+    python -m audit report    build the Excel workbook
+"""
+import argparse
+import sys
+
+from . import __version__, config
+
+
+def cmd_load(args):
+    print(f"[load] would read {args.csv}  (built in Step 3)")
+
+
+def cmd_run(args):
+    print(f"[run] would start {args.workers} visible browser worker(s)  (built in Steps 4 + 7)")
+
+
+def cmd_status(args):
+    print(f"GMC dealer audit v{__version__}")
+    print(f"  dealer list : {config.DEALERS_CSV}  exists={config.DEALERS_CSV.exists()}")
+    print(f"  database    : {config.DB_PATH}  exists={config.DB_PATH.exists()}")
+    print(f"  evidence    : {config.EVIDENCE_DIR}")
+    print(f"  reports     : {config.REPORTS_DIR}")
+    if args.exceptions:
+        print("  exceptions  : (built in Step 7)")
+
+
+def cmd_verify(args):
+    print(f"[verify] would re-hash evidence under {args.path}  (built in Step 6)")
+
+
+def cmd_report(args):
+    print(f"[report] would write Excel workbook to {args.out}  (built in Step 9)")
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="python -m audit",
+                                description="Audit Google Business Profiles for GMC dealers.")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("load", help="load dealers from CSV into the job database")
+    s.add_argument("--csv", default=str(config.DEALERS_CSV), help="dealer list CSV")
+    s.set_defaults(func=cmd_load)
+
+    s = sub.add_parser("run", help="collect Google profiles with visible browsers")
+    s.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS, help="parallel browsers")
+    s.add_argument("--crash-after", type=int, default=None,
+                   help="demo only: force a browser crash after N dealers")
+    s.set_defaults(func=cmd_run)
+
+    s = sub.add_parser("status", help="show job progress")
+    s.add_argument("--exceptions", action="store_true", help="show full exception history")
+    s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("verify", help="re-check SHA-256 of every evidence file")
+    s.add_argument("--path", default=str(config.EVIDENCE_DIR), help="evidence folder to check")
+    s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("report", help="build the Excel workbook")
+    s.add_argument("--out", default=str(config.REPORTS_DIR / "gmc_dealer_audit.xlsx"))
+    s.set_defaults(func=cmd_report)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
