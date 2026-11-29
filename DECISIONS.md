@@ -48,3 +48,21 @@ LocationsCloud 1,665).
 ScrapeHero's published count (1,649) and its Texas count (142) exactly, which independently
 confirms the grid gave full coverage. Top states: TX 142, IL 81, MI 76, OH 76, CA 73, PA 68,
 FL 64, NY 59, NC 58, WI 53.
+
+## D5 — Audit dealer selection (2026-11-28)
+
+`select_dealers.py --seed 20261128` picks the 20 dealers and locks them in `data/audit_dealers.csv`
+(with its SHA-256 in `data/audit_dealers.sha256`). That file is committed **before** any Google
+collection runs.
+
+- 5 states from 5 regions: TX, CA, MI, FL, NY. 4 dealers each.
+- Per state: 2 `metro_area` dealers (within 25 mi of a major metro center) and 2 `outside_metro`
+  dealers (more than 40 mi away), because metro and rural listings tend to have different
+  problems.
+- In each pair, one multi-brand "Chevrolet … GMC" store where one exists, to exercise the
+  separate brand/department profile check.
+- The same seed always gives the same file (verified by matching hashes).
+- Notable test cases: "RELIABLE CADILLAC" (a GMC dealer trading under a different brand name),
+  and "RICHARDSON-MIDLAND, INC." and "RICK BOKMAN, INC." (legal names that probably won't match
+  the name on Google).
+- The audit tool only reads this CSV. Adding dealers means adding rows, with no code changes.

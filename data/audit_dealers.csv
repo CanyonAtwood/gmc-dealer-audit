@@ -1,0 +1,21 @@
+gm_dealer_id,dealer_code,dealer_name,address,city,state,zip,sales_phone,service_phone,website,latitude,longitude,is_parent,is_child,make_codes,selection_stratum,multi_brand
+323137,07399,LEGACY CHEVROLET GMC OF WAXAHACHIE,1701 US-287 BYP,Waxahachie,TX,75165,972-694-1596,214-833-7995,https://www.mylegacygmc.com,32.4234,-96.8597,True,False,012,metro_area,True
+118653,45605,COVERT BUICK GMC,11750 Research Blvd,Austin,TX,78759,512-298-0426,512-910-4708,https://www.covertbuickgmc.com,30.421,-97.74862,True,False,012,metro_area,False
+334298,51897,PORT LAVACA CHEVROLET GMC,1501 STATE HWY 35 SOUTH,PORT LAVACA,TX,77979,361-356-4142,361-553-4590,https://portlavacagmc.com,28.6117,-96.6457,True,False,012,outside_metro,True
+331448,47066,PATRIOT BUICK GMC,4600 E CENTRAL TEXAS EXPY,KILLEEN,TX,76543,254-690-7000,,https://www.patriotcars.com,31.0786,-97.6966,True,False,012,outside_metro,False
+118677,40004,BOULEVARD GMC,2800 Cherry Ave,Signal Hill,CA,90755,562-492-1000,562-492-1000,https://www.boulevardgmc.com,33.8092,-118.1673,True,False,012,metro_area,False
+116676,40031,RELIABLE CADILLAC,400 Automall Dr,Roseville,CA,95661,916-783-5233,916-783-5233,https://www.reliablebuickgmc.com,38.75047,-121.25452,True,False,012,metro_area,False
+307007,33558,CHEVROLET GMC OF SANGER,1028 Academy Ave,Sanger,CA,93657,559-628-1730,559-628-1731,https://www.mysangergmc.com,36.70274,-119.55201,True,False,012,outside_metro,True
+276404,42631,ALEXANDER GMC OF OXNARD,1501 E VENTURA BLVD,OXNARD,CA,93036,805-988-2200,805-988-2200,https://www.alexanderbgc.com,34.228,-119.1536,True,False,012,outside_metro,False
+115141,21143,"TEAM ONE CHEVROLET-BUICK-GMC, INC.",1616 Lansing Rd,Charlotte,MI,48813,517-541-4376,517-541-4388,https://www.teamonebuickgmc.com,42.5829,-84.805,True,False,012,metro_area,True
+317404,30023,BAKER BUICK GMC HUDSONVILLE,3320 Highland dr.,Hudsonville,MI,49426,616-379-4440,616-379-4427,https://www.bettenbakerbuickgmchudsonville.com,42.8518,-85.86295,True,False,012,metro_area,False
+309511,48930,BAKER CHEVROLET GMC SOUTH HAVEN,10159 M140 Hwy,SOUTH HAVEN,MI,49090,269-906-9558,269-637-5246,https://www.bakergmcsouthhaven.com,42.3808,-86.2687,True,False,012,outside_metro,True
+330329,48903,"RICHARDSON-MIDLAND, INC.",2400 N Saginaw Rd,Midland,MI,48640,989-374-7000,989-374-7000,https://richardsonbuickgmc.com,43.6412,-84.2556,True,False,012,outside_metro,False
+114753,53398,"GARBER CHEVROLET BUICK GMC, INC.",3340 HIGHWAY 17,Green Cove Springs,FL,32043,904-650-5629,904-650-5629,https://www.garberautomallbuickgmc.com/,30.01778,-81.70396,True,False,012,metro_area,True
+184306,17083,COGGIN BUICK-GMC OF ORANGE PARK,7245 Blanding Blvd,Jacksonville,FL,32244,904-682-9278,904-573-4077,https://www.cogginbuickgmc.com,30.21477,-81.7365,True,False,012,metro_area,False
+202287,14519,CHEVROLET GMC OF QUINCY INC.,2039 W JEFFERSON ST,QUINCY,FL,32351,866-561-8635,866-607-2522,https://www.gmcofquincy.com,30.58492,-84.60631,True,False,012,outside_metro,True
+117844,17017,HUSTON GMC,21500 HWY 27,LAKE WALES,FL,33859,863-296-8852,863-296-8462,https://www.hustongmc.com,27.9002,-81.6007,True,False,012,outside_metro,False
+311963,13466,"SPURR CHEVROLET, GMC LLC",6325 Brockport Spencerport Rd,Brockport,NY,14420,585-637-3999,585-637-3999,https://www.spurrgmc.com,43.1985,-77.9346,True,False,012,metro_area,True
+119260,06273,VAN BUREN GMC,2257 Jericho Tpke,Garden City Park,NY,11040,866-223-5291,866-223-6255,https://www.vanburenauto.com,40.74076,-73.66425,True,False,012,metro_area,False
+162467,07108,SIMMONS ROCKWELL CHEVROLET GMC,7327 State Rt 54,Bath,NY,14810,607-776-7600,866-559-2479,https://www.simmonsrockwellgmc.com/,42.35752,-77.2971,True,False,012,outside_metro,True
+115799,10106,"RICK BOKMAN, INC.",1019 E STATE ST,OLEAN,NY,14760,716-372-8633,716-372-8633,https://www.rickbokmaninc.com,42.0749,-78.4095,True,False,012,outside_metro,False
