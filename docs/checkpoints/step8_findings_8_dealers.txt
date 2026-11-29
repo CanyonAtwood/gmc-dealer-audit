@@ -1,0 +1,92 @@
+dealer                              st  audit status  profile health    prof  high  med  low  review
+ALEXANDER GMC OF OXNARD             CA  Completed     Gaps found           5     0    1    2       1
+BOULEVARD GMC                       CA  Completed     Gaps found           2     0    1    2       2
+CHEVROLET GMC OF SANGER             CA  Completed     Gaps found           3     0    2    0       0
+RELIABLE CADILLAC                   CA  Completed     Gaps found           2     0    1    1       0
+COVERT BUICK GMC                    TX  Completed     Gaps found           4     0    1    0       0
+LEGACY CHEVROLET GMC OF WAXAHACHIE  TX  Completed     Gaps found           4     0    1    3       0
+PATRIOT BUICK GMC                   TX  Completed     Gaps found           5     0    0    2       1
+PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           3     0    4    0       0
+
+== ALEXANDER GMC OF OXNARD (OXNARD, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Alexander Buick GMC
+            Google shows (805) 268-7927; GMC dealer record has sales 805-988-2200 / service 805-988-2200. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] department_address_differs Alexander Collision Center
+            '1600 Auto Center Dr, Oxnard, CA 93036' vs main store '1501 Ventura Blvd, Oxnard, CA 93036'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] name_differs               Alexander Buick GMC
+            Google: 'Alexander Buick GMC'; GMC record: 'ALEXANDER GMC OF OXNARD'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [REVIEW] Attribution check: 'Alexander Collision Center' matched without an exact address match (pin 0.05 mi from GMC's location; address differs (GMC 1501 VENTURA vs Google 1600 AUTO)).
+
+== BOULEVARD GMC (Signal Hill, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Boulevard GMC
+            Google shows (562) 469-5459; GMC dealer record has sales 562-492-1000 / service 562-492-1000. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] department_address_differs Boulevard Collision Center
+            '2141 E 28th St, Signal Hill, CA 90755' vs main store '2800 Cherry Ave, Signal Hill, CA 90755'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] field_not_observed         Boulevard Collision Center
+            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
+            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
+   [REVIEW] Confirm by hand: website not observed on 'Boulevard Collision Center'.
+   [REVIEW] Attribution check: 'Boulevard Collision Center' matched without an exact address match (pin 0.11 mi from GMC's location; address differs (GMC 2800 CHERRY vs Google 2141 28TH)).
+
+== CHEVROLET GMC OF SANGER (Sanger, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Sanger Chevrolet GMC
+            Google shows (559) 875-2578; GMC dealer record has sales 559-628-1730 / service 559-628-1731. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Sanger Chevrolet GMC
+            Google's website ends at sangerchevroletbuickgmc.com; GMC record has mysangergmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+
+== RELIABLE CADILLAC (Roseville, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_website           Reliable Buick GMC
+            Google's website ends at reliabledealer.com; GMC record has reliablebuickgmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [LOW   ] name_differs               Reliable Buick GMC
+            Google: 'Reliable Buick GMC'; GMC record: 'RELIABLE CADILLAC'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+
+== COVERT BUICK GMC (Austin, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Covert Buick GMC
+            Google shows (512) 518-6718; GMC dealer record has sales 512-298-0426 / service 512-910-4708. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+
+== LEGACY CHEVROLET GMC OF WAXAHACHIE (Waxahachie, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Legacy GMC of Waxahachie
+            Google shows (469) 296-5794; GMC dealer record has sales 972-694-1596 / service 214-833-7995. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] name_differs               Legacy GMC of Waxahachie
+            Google: 'Legacy GMC of Waxahachie'; GMC record: 'LEGACY CHEVROLET GMC OF WAXAHACHIE'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [LOW   ] website_redirect           Service Center - Legacy Chevrolet GMC of Waxahachie
+            https://www.mylegacychevroletgmc.com/service/?utm_source=google&utm_medium=organic&utm_campaign=scgooglemybusiness redirects to https://www.mylegacychevrolet.com/service/?utm_campaign=scgooglemybusiness&utm_medium=organic&utm_source=google.
+            -> Update the listed website to the final destination (https://www.mylegacychevrolet.com/service/?utm_campaign=scgooglemybusiness&utm_medium=organic&utm_source=google) to avoid a redirect.
+   [LOW   ] website_redirect           Parts Center - Legacy Chevrolet GMC of Waxahachie
+            https://www.mylegacychevroletgmc.com/PartsOrderForm?utm_source=google&utm_medium=organic&utm_campaign=gbp_parts_websitelink redirects to https://www.mylegacychevrolet.com/parts/partsorderform/?utm_campaign=gbp_parts_websitelink&utm_medium=organic&utm_source=google.
+            -> Update the listed website to the final destination (https://www.mylegacychevrolet.com/parts/partsorderform/?utm_campaign=gbp_parts_websitelink&utm_medium=organic&utm_source=google) to avoid a redirect.
+
+== PATRIOT BUICK GMC (KILLEEN, TX) | audit: Completed | health: Gaps found
+   [LOW   ] department_address_differs Patriot Quick Lube
+            '4602 E Central Texas Expy, Killeen, TX 76543' vs main store '4600 E Central Texas Expy, Killeen, TX 76543'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] name_differs               Ancira Patriot Buick GMC
+            Google: 'Ancira Patriot Buick GMC'; GMC record: 'PATRIOT BUICK GMC'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [REVIEW] Attribution check: 'Patriot Quick Lube' matched without an exact address match (pin 0.12 mi from GMC's location; address differs (GMC 4600 CENTRAL vs Google 4602 CENTRAL)).
+
+== PORT LAVACA CHEVROLET GMC (PORT LAVACA, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Port Lavaca Chevrolet GMC
+            Google shows (361) 356-4237; GMC dealer record has sales 361-356-4142 / service 361-553-4590. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Port Lavaca Chevrolet GMC
+            Google's website ends at portlavacachevrolet.com; GMC record has portlavacagmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [MEDIUM] website_broken             Port Lavaca Chevrolet GMC Parts Store
+            https://www.portlavacachevrolet.com/parts-department/?utm_source=google&utm_medium=organic&utm_content=gbp_website_button returns HTTP 404.
+            -> Fix the listed website: it returns HTTP 404.
+   [MEDIUM] website_broken             Port Lavaca Chevrolet GMC Service Center
+            https://www.portlavacachevrolet.com/service-department/?utm_source=google&utm_medium=organic&utm_content=gbp_website_button returns HTTP 404.
+            -> Fix the listed website: it returns HTTP 404.

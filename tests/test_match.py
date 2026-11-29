@@ -77,3 +77,10 @@ def test_same_group_other_make_next_door_is_rejected():
     assert not hy["belongs"] and any("different franchise (Hyundai)" in r for r in hy["reasons"])
     gm = match.assess(d, place("Alexander Buick GMC", "1501 Ventura Blvd, Oxnard, CA", 34.2141, -119.1601))
     assert gm["belongs"] and gm["role"] == "primary"
+
+
+
+def test_state_route_and_inside_prefix_addresses():
+    assert match.street_key("1501 TX-35, Port Lavaca, TX 77979") == match.street_key("1501 STATE HWY 35 SOUTH") == ("1501", "HWY35")
+    assert match.street_key("Inside Covert Buick GMC, 11750 Research Blvd Ste D, Austin, TX") == ("11750", "RESEARCH")
+    assert match.street_key("4602 E Central Texas Expy") == ("4602", "CENTRAL")

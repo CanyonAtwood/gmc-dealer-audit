@@ -14,7 +14,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 5 — Read the 6 fields | ✅ | 10:00 PM | Step 5: field extraction |
 | 6 — Evidence store + hashing | ✅ | 10:15 PM | Step 6: evidence store + integrity verification |
 | 7 — Parallel workers + crash recovery | ✅ | 10:38 PM | Step 7: supervisor, parallel workers, crash recovery, resume |
-| 8 — Findings rules | ⏳ next | | |
+| 8 — Findings rules | ✅ | 10:48 PM | Step 8: findings engine |
+| 9 — Excel report | ⏳ next | | |
 
 ---
 
@@ -305,3 +306,48 @@ so adding workers does not multiply the request rate.
 3. **Observation (cause not confirmed):** the first `verify` after the run took over 2 minutes and was
    stopped; repeat runs took 1–8 s. It was the first read of 537 freshly written files, so an
    antivirus scan (McAfee is installed) is the likely cause. No code change was made.
+
+## Step 8 — Findings rules (✅ 10:48 PM CST)
+
+`audit/findings.py` gives each dealer **two separate verdicts**:
+
+| Verdict | Values | Meaning |
+|---|---|---|
+| **Audit status** | Completed / Partial / Failed / Not started | Did *we* finish checking? Partial = finished, but a field read failed or a layout change was flagged |
+| **Profile health** | OK / Gaps found / Needs attention / Unknown | What did we *find*? Unknown whenever the audit didn't complete; we never guess |
+
+Each finding carries a **severity**, the **profile** it applies to, a **detail** sentence, a
+**recommended action** and its **evidence folders**. Severity rules: **high** = customers can't
+reach the store (no profile, closed listing, broken website on the main listing); **medium** = missing
+or not-observed field on the main listing, conflict with GMC's record, possible duplicate, unclaimed
+main listing; **low** = issues on department/brand listings, redirects, name wording.
+**Review items** list what a person should confirm by hand (not-observed fields, layout warnings,
+blocked routes, attributions without an exact address match).
+
+GMC's record (sales/service phone, address, website) is used **only for comparison**: a mismatch is a
+`conflict_*` finding that says "GMC data is shown for comparison only", and the stored Google field is
+never changed.
+
+**✅ Checkpoint 8**
+- ✅ Completed review + missing hours → **Audit = Completed, Health = Gaps found** (test).
+- ✅ Blocked dealer → **Audit = Failed, Health = Unknown**, never "no profile" (test).
+- ✅ Completed with no profile after all routes → **Needs attention** with a `no_profile` finding (test).
+- ✅ `pytest`: **52 of 52** (findings tests cover clean / missing / blocked / layout / conflict / closed / unclaimed / redirect / name order).
+- ✅ Live: `python -m audit findings --detail` on the 8-dealer Checkpoint 7 database →
+  [checkpoints/step8_findings_8_dealers.txt](checkpoints/step8_findings_8_dealers.txt). Real findings include:
+  **Port Lavaca's Parts and Service listings link to pages returning HTTP 404**; **Google phone ≠ GMC record
+  at 6 dealers**; **Google website ≠ GMC record** (e.g. Sanger: sangerchevroletbuickgmc.com vs mysangergmc.com;
+  Reliable: reliabledealer.com vs reliablebuickgmc.com); Legacy's service/parts links redirect to another domain.
+
+**Problems hit and resolved (found by reading the first live output critically):**
+1. **Stale profiles:** a profile found only in an older attempt (e.g. the wrongly attributed Hyundai
+   listing) would still count. **Fix:** findings use only profiles confirmed by the dealer's latest
+   successful attempt; Alexander GMC was re-collected in the Checkpoint 7 database.
+2. **False address conflict (Port Lavaca):** "1501 TX-35" vs "1501 STATE HWY 35 SOUTH". **Fix:** state-code
+   routes (TX-35, FL 60, NY-417) are normalised as highways.
+3. **False "department address differs" (Covert Service Center):** Google writes "Inside Covert Buick GMC,
+   11750 Research Blvd…". **Fix:** the street parser starts at the first comma-separated part beginning with a number.
+4. **False "name differs" (Sanger):** same words, different order. **Fix:** names are compared as word sets.
+5. **Severity:** a missing field on the main listing was first rated high. It was lowered to medium so that
+   "Needs attention" is kept for problems that stop customers reaching the store, matching the plan's
+   "Completed + missing hours = Gaps found".

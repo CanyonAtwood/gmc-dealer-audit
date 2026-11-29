@@ -144,6 +144,29 @@ def cmd_verify(args):
     return 0 if r["passed"] else 1
 
 
+def cmd_findings(args):
+    from .findings import all_findings
+    con = db.connect(args.db)
+    rows = all_findings(con)
+    print(f"{'dealer':<36}{'st':<4}{'audit status':<14}{'profile health':<17}{'prof':>5}{'high':>6}{'med':>5}{'low':>5}{'review':>8}")
+    for r in rows:
+        print(f"{r['dealer_name'][:35]:<36}{r['state']:<4}{r['audit_status']:<14}{r['profile_health']:<17}"
+              f"{r['profiles_attributed']:>5}{r['counts']['high']:>6}{r['counts']['medium']:>5}{r['counts']['low']:>5}"
+              f"{len(r['review_items']):>8}")
+    if args.detail:
+        for r in rows:
+            if args.dealer and r["dealer_id"] != args.dealer:
+                continue
+            print()
+            print(f"== {r['dealer_name']} ({r['city']}, {r['state']}) | audit: {r['audit_status']} | health: {r['profile_health']}")
+            for f in r["findings"]:
+                print(f"   [{f['severity'].upper():<6}] {f['kind']:<26} {f['profile_name'] or '-'}")
+                print(f"            {f['detail']}")
+                print(f"            -> {f['recommended_action']}")
+            for item in r["review_items"]:
+                print(f"   [REVIEW] {item}")
+
+
 def cmd_report(args):
     print(f"[report] would write Excel workbook to {args.out}  (built in Step 9)")
 
@@ -191,6 +214,11 @@ def build_parser():
     s = sub.add_parser("verify", help="re-check SHA-256 of every evidence file")
     s.add_argument("--path", default=None, help="evidence folder to check (default: this database's evidence root)")
     s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("findings", help="per-dealer audit status, profile health and findings")
+    s.add_argument("--detail", action="store_true", help="list every finding and review item")
+    s.add_argument("--dealer", default=None, help="with --detail: only this GM dealer ID")
+    s.set_defaults(func=cmd_findings)
 
     s = sub.add_parser("report", help="build the Excel workbook")
     s.add_argument("--out", default=str(config.REPORTS_DIR / "gmc_dealer_audit.xlsx"))

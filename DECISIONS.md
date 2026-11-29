@@ -169,3 +169,14 @@ and the tool reuses that session.
 - **One shared Google pace** in the database, so the worker count never multiplies the request rate.
 - **Other-make franchises are excluded:** a GM dealer group often runs Hyundai/Ford/... stores next
   door with the same family name. Those are not this GMC dealer's listings.
+
+## D12 — Findings model (Step 8, 2026-11-28)
+
+- **Audit status and profile health are separate columns.** A completed review can still find gaps; a
+  failed review produces no health verdict at all (Unknown), never a guessed "no profile".
+- **Severity is based on customer impact:** high = can't reach the store; medium = wrong or missing
+  core information on the main listing; low = secondary listings and cosmetic issues.
+- **GMC data is comparison-only**, labelled as such in every conflict finding.
+- **Latest successful attempt only:** findings never mix results from different attempts.
+- **Review items are kept apart from findings:** they're for a person to confirm, so uncertainty isn't
+  reported as a fact.

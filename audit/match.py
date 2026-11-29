@@ -56,6 +56,13 @@ def street_key(address: str) -> tuple[str | None, str | None]:
     """('11750', 'RESEARCH') from '11750b Research Blvd Ste D, Austin, TX'.
     Highways are normalised so 'HWY 27', 'US-27' and 'US Highway 27' all become 'HWY27'."""
     a = (address or "").upper()
+    # 'Inside Covert Buick GMC, 11750 Research Blvd ...' -> start at the first part that begins with a number
+    parts = [x.strip() for x in a.split(",")]
+    a = next((x for x in parts if re.match(r"\d", x)), a)
+    # 'TX-35', 'FL 60', 'NY-417' (state code + route number) are state highways
+    a = re.sub(r"^(\d+[A-Z]?\s+)(?:[NSEW]\.?\s+)?(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|"
+               r"MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)[\s-](\d+)\b",
+               r"\1HWY \2", a)
     m = re.match(r"\s*(\d+)[A-Z]?\s+(.*)", a)
     if not m:
         return (None, None)
