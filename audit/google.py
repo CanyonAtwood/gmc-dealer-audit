@@ -76,8 +76,15 @@ def profile_key(ids: dict) -> str | None:
 
 
 # ------------------------------------------------------------------ navigation helpers
+# Set by the worker: called before every Google navigation so ALL workers share one pace
+# (see db.reserve_nav_slot). None = only the per-worker PACE_SEC applies.
+before_nav = None
+
+
 def _goto(page, url):
     """Navigate and return (http_status, final_url, html, challenge). Raises on timeout."""
+    if before_nav is not None:
+        before_nav()
     resp = page.goto(url, wait_until="domcontentloaded", timeout=NAV_TIMEOUT_MS)
     status = resp.status if resp else None
     try:

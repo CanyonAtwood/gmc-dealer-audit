@@ -14,6 +14,7 @@ Every route's result goes into the `observations` table, and every candidate pro
 `profiles`, with belongs=1/0 and the reasons.
 """
 import json
+import time
 import traceback
 
 from playwright.sync_api import Error as PWError
@@ -170,55 +171,103 @@ def classify_error(e: Exception) -> str:
         return "all_routes_failed"
     if isinstance(e, PWTimeout) or "timeout" in msg:
         return "timeout"
-    if "target" in msg and "closed" in msg or "browser has been closed" in msg or "has crashed" in msg:
+    if ("target" in msg and "closed" in msg) or "browser has been closed" in msg or "crash" in msg \
+            or "connection closed" in msg or "browser closed" in msg:
         return "browser_crash"
     if isinstance(e, PWError):
         return "browser_error"
     return "unexpected_error"
 
 
-def run_worker(db_path, evidence_root, worker_id="w1", role="collector", only_dealer=None, limit=None, log=print):
-    """Claim jobs one at a time until none are left (or `limit` is reached)."""
+class ForcedCrash(Exception):
+    """Raised after we deliberately crash the browser (demo of --crash-after)."""
+
+
+def run_worker(db_path, evidence_root, worker_id="w1", role="collector", only_dealer=None, limit=None,
+               crash_after=None, google_interval=2.5, idle_poll=5, log=print):
+    """
+    Claim jobs one at a time until there is nothing left for this role.
+      * waits (instead of exiting) while other workers still have jobs in progress, because a job can
+        come back: a retry, or a dead worker's job being released
+      * browser crash -> attempt logged as browser_crash, evidence kept, NEW Chrome launched, job retried
+      * Ctrl+C -> current attempt logged as 'interrupted', job put back in the queue, clean exit (code 130)
+      * crash_after=N (demo) -> after N finished dealers, the next dealer's browser is crashed on purpose
+    """
     con = db.connect(db_path)
-    done = 0
+    google.before_nav = lambda: time.sleep(db.reserve_nav_slot(con, google_interval))
+    done, generation, crash_armed = 0, 0, False
+    job = None
     with sync_playwright() as p:
         ctx = open_worker_context(p, worker_id)
         page = ctx.new_page()
-        while limit is None or done < limit:
-            job = db.claim_job(con, worker_id, role=role, only_dealer=only_dealer)
-            if job is None:
-                break
-            dealer, aid = job["dealer"], job["attempt_id"]
-            log(f"[{worker_id}] {dealer['dealer_name']} ({dealer['city']}, {dealer['state']}) "
-                f"attempt {job['attempt_no']}")
-            writer = evidence.EvidenceWriter(con, evidence_root, dealer["dealer_id"], aid, job["attempt_no"])
-            try:
-                res = discover(page, con, dealer, aid, writer,
-                               heartbeat=lambda: db.renew_lease(con, dealer["dealer_id"], worker_id), log=log)
-                owned = [x for x in res["profiles"] if x["belongs"]]
-                roles = {}
-                for x in owned:
-                    roles[x["role"]] = roles.get(x["role"], 0) + 1
-                disp = (f"discovery complete: {len(owned)} profile(s) {roles}" if owned
-                        else "discovery complete: no Google profile found after all routes")
-                db.complete_job(con, dealer["dealer_id"], aid, worker_id, disp)
-                log(f"[{worker_id}]   -> {disp}")
-            except Exception as e:
-                etype = classify_error(e)
-                try:                                   # keep whatever the page showed when it failed
-                    writer.capture(page, f"error_{etype}", meta={"error_type": etype, "error": str(e)[:2000]})
-                except Exception:
-                    pass
-                decision = db.fail_attempt(con, dealer["dealer_id"], aid, worker_id, etype,
-                                           f"{e}\n{traceback.format_exc(limit=3)}")
-                log(f"[{worker_id}]   !! {etype}: {str(e)[:160]} -> {decision}")
-                if etype == "browser_crash":          # relaunch and carry on
-                    try:
-                        ctx.close()
+        try:
+            while limit is None or done < limit:
+                job = db.claim_job(con, worker_id, role=role, only_dealer=only_dealer)
+                if job is None:
+                    left = db.work_remaining(con, role)
+                    if only_dealer or (left["in_progress"] == 0 and left["pending_for_role"] == 0):
+                        break
+                    time.sleep(idle_poll)                  # others still working: a job may come back
+                    continue
+                dealer, aid = job["dealer"], job["attempt_id"]
+                log(f"[{worker_id}] {dealer['dealer_name']} ({dealer['city']}, {dealer['state']}) "
+                    f"attempt {job['attempt_no']}")
+                writer = evidence.EvidenceWriter(con, evidence_root, dealer["dealer_id"], aid, job["attempt_no"])
+                crash_armed = crash_after is not None and done == crash_after and generation == 0
+
+                def heartbeat(did=dealer["dealer_id"]):
+                    db.renew_lease(con, did, worker_id)
+                    if crash_armed:
+                        log(f"[{worker_id}]   >>> DEMO: crashing the browser on purpose (--crash-after {crash_after})")
+                        try:
+                            page.goto("chrome://inducebrowsercrashforrealz", timeout=5000)
+                        except Exception:
+                            pass
+                        raise ForcedCrash("browser deliberately crashed (--crash-after demo)")
+
+                try:
+                    res = discover(page, con, dealer, aid, writer, heartbeat=heartbeat, log=log)
+                    owned = [x for x in res["profiles"] if x["belongs"]]
+                    roles = {}
+                    for x in owned:
+                        roles[x["role"]] = roles.get(x["role"], 0) + 1
+                    disp = (f"discovery complete: {len(owned)} profile(s) {roles}" if owned
+                            else "discovery complete: no Google profile found after all routes")
+                    db.complete_job(con, dealer["dealer_id"], aid, worker_id, disp)
+                    log(f"[{worker_id}]   -> {disp}")
+                except KeyboardInterrupt:
+                    raise
+                except Exception as e:
+                    etype = "browser_crash" if isinstance(e, ForcedCrash) else classify_error(e)
+                    try:                                   # keep whatever the page showed when it failed
+                        writer.capture(page, f"error_{etype}", meta={"error_type": etype, "error": str(e)[:2000]})
                     except Exception:
                         pass
-                    ctx = open_worker_context(p, worker_id)
-                    page = ctx.new_page()
-            done += 1
-        ctx.close()
+                    decision = db.fail_attempt(con, dealer["dealer_id"], aid, worker_id, etype,
+                                               f"{e}\n{traceback.format_exc(limit=3)}")
+                    log(f"[{worker_id}]   !! {etype}: {str(e)[:160]} -> {decision}")
+                    if etype == "browser_crash":           # relaunch on a fresh profile copy and carry on
+                        generation += 1
+                        try:
+                            ctx.close()
+                        except Exception:
+                            pass
+                        log(f"[{worker_id}]   relaunching Chrome (profile generation {generation})")
+                        ctx = open_worker_context(p, worker_id, generation=generation)
+                        page = ctx.new_page()
+                job = None
+                done += 1
+        except KeyboardInterrupt:
+            if job is not None:
+                db.release_jobs(con, "interrupted", "stopped by user (Ctrl+C)", worker_id)
+                log(f"[{worker_id}] stopped: {job['dealer']['dealer_name']} put back in the queue")
+            try:
+                ctx.close()
+            except Exception:
+                pass
+            raise
+        try:
+            ctx.close()
+        except Exception:
+            pass
     return done

@@ -155,3 +155,17 @@ and the tool reuses that session.
   how many account-identity replacements were made.
 - Evidence for each database lives next to it (`./evidence` for the main run, `<db>_evidence`
   otherwise), so test runs never mix with the real audit.
+
+## D11 — Parallel execution model (Step 7, 2026-11-28)
+
+- **Processes, not threads:** one OS process per worker, each with its own Chrome and profile copy.
+  A crash or hang is contained to that worker.
+- **Supervisor + database, no message broker:** the job table is the queue. Claims are atomic,
+  leases cover hangs, and the supervisor releases a dead worker's job straight away.
+- **Recover at start:** a new run treats every in-progress job as orphaned (nothing else can be
+  running), which makes stop/resume work even after a hard kill.
+- **Fresh profile copy after a crash** (generation N): a crashed Chrome can leave lock files that
+  would block relaunching on the same folder.
+- **One shared Google pace** in the database, so the worker count never multiplies the request rate.
+- **Other-make franchises are excluded:** a GM dealer group often runs Hyundai/Ford/... stores next
+  door with the same family name. Those are not this GMC dealer's listings.

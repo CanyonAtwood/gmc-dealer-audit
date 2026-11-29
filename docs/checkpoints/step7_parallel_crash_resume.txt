@@ -1,0 +1,53 @@
+# Checkpoint 7 - parallel workers, forced crash, hard stop + resume
+
+$ python -m audit --db state/checkpoint7.db status --exceptions
+  google login: master profile ready
+  jobs        : 8 total | pending 0 | in progress 0 | done 8 | failed 0
+  exceptions  : 3
+    #3 BOULEVARD GMC attempt 1 [w1/collector] error: browser_crash - browser deliberately crashed (--crash-after demo)
+Traceback (most recent call last):
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 229, in run_worker
+    res = discover(page, con, dealer, aid, writer, heartbeat=heartbeat, log=log)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 91, in discover
+    obs = record(google.google_search(page, name_q))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 55, in record
+    heartbeat()
+audit.worker.ForcedCrash: browser deliberately crashed (--crash-after demo)
+ -> requeued for attempt 2 of 3 (job: done)
+    #6 CHEVROLET GMC OF SANGER attempt 1 [w2/collector] abandoned: interrupted - previous run stopped before finishing this dealer (worker w2) -> requeued: attempt was cut off; finished work and evidence kept (job: done)
+    #7 LEGACY CHEVROLET GMC OF WAXAHACHIE attempt 1 [w1/collector] error: browser_crash - Locator.count: Target crashed 
+Traceback (most recent call last):
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 229, in run_worker
+    res = discover(page, con, dealer, aid, writer, heartbeat=heartbeat, log=log)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 92, in discover
+    consider(obs["candidates"], "google_search")
+  File "C:\Users\canyo\gmc_dealer_audit\audit\worker.py", line 68, in consider
+    place = google.open_place(page, c["url"])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+playwright._impl._errors.Error: Locator.count: Target crashed 
+ -> requeued for attempt 2 of 3 (job: done)
+
+# No repeated work: successful attempts per dealer (must all be 1)
+  ALEXANDER GMC OF OXNARD                successes=1  attempts=1  [w1:success]
+  BOULEVARD GMC                          successes=1  attempts=2  [w1:error | qa1:success]
+  CHEVROLET GMC OF SANGER                successes=1  attempts=2  [w2:abandoned | qa1:success]
+  COVERT BUICK GMC                       successes=1  attempts=1  [w2:success]
+  LEGACY CHEVROLET GMC OF WAXAHACHIE     successes=1  attempts=2  [w1:error | qa1:success]
+  PATRIOT BUICK GMC                      successes=1  attempts=1  [w1:success]
+  PORT LAVACA CHEVROLET GMC              successes=1  attempts=1  [w2:success]
+  RELIABLE CADILLAC                      successes=1  attempts=1  [w1:success]
+
+# Evidence kept for the crashed / cut-off attempts
+  BOULEVARD GMC                          attempt_id=3 error/browser_crash: 6 evidence files kept
+  CHEVROLET GMC OF SANGER                attempt_id=6 abandoned/interrupted: 20 evidence files kept
+  LEGACY CHEVROLET GMC OF WAXAHACHIE     attempt_id=7 error/browser_crash: 4 evidence files kept
+
+$ python -m audit --db state/checkpoint7.db verify
+[verify] state\checkpoint7_evidence
+  files listed in manifest : 536
+  OK (hash matches)        : 536
+  cross-checked with database: yes
+  RESULT: PASS - all evidence intact

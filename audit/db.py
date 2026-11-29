@@ -116,6 +116,11 @@ CREATE TABLE IF NOT EXISTS fields (
     PRIMARY KEY (profile_pk, field_name)
 );
 
+CREATE TABLE IF NOT EXISTS nav_pacing (       -- one shared schedule for Google navigations, across ALL workers
+    id       INTEGER PRIMARY KEY CHECK (id = 1),
+    next_ts  REAL NOT NULL                      -- unix time when the next Google navigation may start
+);
+
 CREATE TABLE IF NOT EXISTS evidence_files (
     evidence_id INTEGER PRIMARY KEY AUTOINCREMENT,
     dealer_id   TEXT NOT NULL REFERENCES dealers(dealer_id),
@@ -307,6 +312,52 @@ def fail_attempt(con, dealer_id, attempt_id, worker_id, error_type, error_messag
              None if retry else f"collection failed: {error_type}",
              now, None if retry else now, dealer_id, worker_id))
         return decision
+
+
+def release_jobs(con, error_type, message, worker_id=None):
+    """
+    Put in-progress jobs back in the queue and close their open attempts as 'abandoned'.
+      worker_id given -> only that worker's jobs (it exited / was killed)
+      worker_id None  -> every in-progress job (start of a new run: nobody can still be working on them)
+    Returns the dealer IDs released. Evidence already saved for those attempts is kept.
+    """
+    now = utc_now()
+    with locked(con):
+        q, params = "SELECT dealer_id, worker_id FROM jobs WHERE status='in_progress'", []
+        if worker_id:
+            q += " AND worker_id=?"
+            params.append(worker_id)
+        rows = con.execute(q, params).fetchall()
+        for r in rows:
+            con.execute(
+                "UPDATE attempts SET ended_utc=?, outcome='abandoned', error_type=?, error_message=?, "
+                "retry_decision='requeued: attempt was cut off; finished work and evidence kept' "
+                "WHERE dealer_id=? AND ended_utc IS NULL",
+                (now, error_type, f"{message} (worker {r['worker_id']})", r["dealer_id"]))
+            con.execute(
+                "UPDATE jobs SET status='pending', worker_id=NULL, lease_expires_utc=NULL, last_error=?, "
+                "updated_utc=? WHERE dealer_id=?", (error_type, now, r["dealer_id"]))
+        return [r["dealer_id"] for r in rows]
+
+
+def reserve_nav_slot(con, min_interval_sec: float) -> float:
+    """Book the next Google navigation slot shared by all workers; returns seconds to wait first."""
+    import time as _t
+    with locked(con):
+        row = con.execute("SELECT next_ts FROM nav_pacing WHERE id=1").fetchone()
+        now = _t.time()
+        slot = max(now, row["next_ts"] if row else now)
+        con.execute("INSERT INTO nav_pacing (id, next_ts) VALUES (1, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET next_ts=excluded.next_ts", (slot + min_interval_sec,))
+    return max(0.0, slot - now)
+
+
+def work_remaining(con, role="collector") -> dict:
+    """What's left: pending jobs this role may take, and jobs still in progress elsewhere."""
+    retry_only = " AND attempt_count > 0" if role == "qa" else ""
+    pending = con.execute(f"SELECT COUNT(*) FROM jobs WHERE status='pending' AND attempt_count < max_attempts{retry_only}").fetchone()[0]
+    in_prog = con.execute("SELECT COUNT(*) FROM jobs WHERE status='in_progress'").fetchone()[0]
+    return {"pending_for_role": pending, "in_progress": in_prog}
 
 
 # ---------------------------------------------------------------- discovery results

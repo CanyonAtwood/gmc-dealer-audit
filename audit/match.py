@@ -19,6 +19,13 @@ GENERIC = {"INC", "LLC", "CO", "CORP", "COMPANY", "OF", "THE", "AND", "DEALER", 
            "MOTOR", "MOTORS", "AUTO", "AUTOMOTIVE", "SALES", "CENTER", "CENTRE", "GROUP",
            "GMC", "BUICK", "CHEVROLET", "CHEVY", "CADILLAC", "TRUCK", "TRUCKS", "CARS", "CAR"}
 BRANDS = {"GMC", "BUICK", "CHEVROLET", "CHEVY", "CADILLAC"}
+# Non-GM makes: a listing named or categorised for one of these is a different franchise
+# (often the same dealer group next door), not part of this GMC dealer.
+OTHER_MAKES = {"HYUNDAI", "TOYOTA", "FORD", "HONDA", "NISSAN", "KIA", "JEEP", "CHRYSLER", "DODGE", "RAM",
+               "CDJR", "SUBARU", "MAZDA", "VOLKSWAGEN", "VW", "BMW", "MERCEDES", "BENZ", "LEXUS", "ACURA",
+               "INFINITI", "MITSUBISHI", "VOLVO", "AUDI", "LINCOLN", "GENESIS", "PORSCHE", "JAGUAR",
+               "ROVER", "MINI", "FIAT", "ALFA", "MASERATI", "TESLA", "RIVIAN", "POLESTAR", "SCION"}
+
 DEPARTMENT_WORDS = {"SERVICE", "PARTS", "COLLISION", "BODY", "LUBE", "EXPRESS", "TIRE", "TIRES",
                     "OIL", "REPAIR", "FLEET", "COMMERCIAL", "QUICK", "DETAIL", "FINANCE", "RENTAL"}
 SAME_SITE_MI = 0.25
@@ -120,6 +127,10 @@ def assess(dealer: dict, place: dict) -> dict:
     if name_and_number and not same_address:
         reasons.append("same street number + full name match + auto category within 5 mi")
     belongs = (same_address and (bool(shared) or auto_cat)) or (same_site and bool(shared)) or name_and_number
+    other_make = (set(words(place.get("name"))) | set(words(place.get("category")))) & OTHER_MAKES
+    if other_make and not (set(words(place.get("name"))) & BRANDS):
+        reasons.append(f"different franchise ({', '.join(sorted(other_make)).title()}), not a GM listing")
+        belongs = False
     role = role_of(place.get("name"), dealer["dealer_name"]) if belongs else None
     return {"belongs": belongs, "role": role, "distance_mi": None if dist is None else round(dist, 3),
             "same_address": same_address, "shared_words": sorted(shared), "reasons": reasons}

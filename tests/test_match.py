@@ -67,3 +67,13 @@ def test_other_franchise_at_same_site_is_a_brand_listing_not_the_primary():
     ranked = sorted([{"name": "Huston Cadillac", "attribution": cad}, {"name": "Huston GMC", "attribution": gmc}],
                     key=match.primary_rank)
     assert ranked[0]["name"] == "Huston GMC"
+
+
+
+def test_same_group_other_make_next_door_is_rejected():
+    d = {"dealer_name": "ALEXANDER GMC OF OXNARD", "address": "1501 VENTURA BLVD", "city": "OXNARD",
+         "latitude": "34.2140", "longitude": "-119.1600"}
+    hy = match.assess(d, place("Alexander Hyundai of Oxnard", "1600 Auto Center Dr, Oxnard, CA", 34.2150, -119.1610, "Hyundai dealer"))
+    assert not hy["belongs"] and any("different franchise (Hyundai)" in r for r in hy["reasons"])
+    gm = match.assess(d, place("Alexander Buick GMC", "1501 Ventura Blvd, Oxnard, CA", 34.2141, -119.1601))
+    assert gm["belongs"] and gm["role"] == "primary"

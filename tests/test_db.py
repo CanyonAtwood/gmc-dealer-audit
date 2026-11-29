@@ -120,3 +120,33 @@ def _claim_specific(con, did):
         if j["dealer"]["dealer_id"] == did:
             return j
         db.complete_job(con, j["dealer"]["dealer_id"], j["attempt_id"], "w1")
+
+
+
+def test_release_jobs_of_a_dead_worker_requeues_and_logs_abandoned(con):
+    a = db.claim_job(con, "w1")
+    b = db.claim_job(con, "w2")
+    released = db.release_jobs(con, "worker_died", "exit code 1", "w1")
+    assert released == [a["dealer"]["dealer_id"]]
+    st = dict(con.execute("SELECT dealer_id, status FROM jobs WHERE dealer_id IN (?,?)",
+                          (a["dealer"]["dealer_id"], b["dealer"]["dealer_id"])).fetchall())
+    assert st[a["dealer"]["dealer_id"]] == "pending" and st[b["dealer"]["dealer_id"]] == "in_progress"
+    h = db.exception_history(con)[0]
+    assert h["outcome"] == "abandoned" and h["error_type"] == "worker_died"
+
+
+def test_new_run_releases_orphans_from_a_killed_run(con):
+    for w in ("w1", "w2", "w3"):
+        db.claim_job(con, w)
+    assert len(db.release_jobs(con, "interrupted", "previous run stopped")) == 3
+    assert db.status_counts(con)["in_progress"] == 0
+
+
+def test_shared_google_pacing_spaces_out_navigations(con):
+    waits = [db.reserve_nav_slot(con, 1.0) for _ in range(4)]
+    assert waits[0] < 0.05 and 2.9 < waits[3] < 3.1      # 4th caller waits ~3 s behind the 1st
+
+
+def test_work_remaining_by_role(con):
+    assert db.work_remaining(con, "collector")["pending_for_role"] == 20
+    assert db.work_remaining(con, "qa")["pending_for_role"] == 0

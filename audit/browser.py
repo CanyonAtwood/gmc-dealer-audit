@@ -35,22 +35,23 @@ def master_ready() -> bool:
     return (MASTER_PROFILE / "Local State").exists() and (MASTER_PROFILE / "Default").exists()
 
 
-def prepare_worker_profile(worker_id: str, refresh: bool = True) -> Path:
-    """Fresh copy of the signed-in master profile for this worker."""
+def prepare_worker_profile(worker_id: str, refresh: bool = True, generation: int = 0) -> Path:
+    """Fresh copy of the signed-in master profile for this worker.
+    After a browser crash the worker relaunches on a NEW copy (generation 1, 2, ...): a crashed
+    Chrome can leave lock files behind that would stop a relaunch on the old folder."""
     if not master_ready():
         raise RuntimeError(
             "No signed-in master profile. Sign in once by hand, see README 'Google sign-in'.")
-    dest = PROFILES_DIR / f"worker_{worker_id}"
+    dest = PROFILES_DIR / (f"worker_{worker_id}" + (f"_g{generation}" if generation else ""))
     if dest.exists() and refresh:
         shutil.rmtree(dest, ignore_errors=True)
-    if not dest.exists():
-        shutil.copytree(MASTER_PROFILE, dest, ignore=_SKIP)
+    shutil.copytree(MASTER_PROFILE, dest, ignore=_SKIP, dirs_exist_ok=True)
     return dest
 
 
-def open_worker_context(p, worker_id: str, refresh_profile: bool = True):
+def open_worker_context(p, worker_id: str, refresh_profile: bool = True, generation: int = 0):
     """Visible installed Chrome on this worker's own profile copy. Returns a persistent context."""
-    profile = prepare_worker_profile(worker_id, refresh_profile)
+    profile = prepare_worker_profile(worker_id, refresh_profile, generation)
     return p.chromium.launch_persistent_context(
         str(profile), channel="chrome", headless=False, locale="en-US",
         viewport=VIEWPORT, timezone_id="America/Chicago",

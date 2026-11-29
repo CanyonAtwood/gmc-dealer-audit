@@ -65,16 +65,34 @@ def evidence_root(args) -> Path:
 
 
 def cmd_run(args):
-    from .worker import run_worker
-    if args.workers > 1:
-        print(f"[run] parallel workers arrive in Step 7; running 1 worker for now")
+    """Single dealer / limited debug runs go in-process; everything else goes through the supervisor."""
     root = evidence_root(args)
     root.mkdir(parents=True, exist_ok=True)
     print(f"[run] evidence -> {root}")
-    n = run_worker(args.db, root, worker_id="w1", only_dealer=args.dealer, limit=args.limit)
-    print(f"[run] processed {n} job(s)")
-    con = db.connect(args.db)
-    print(f"[run] jobs now: {db.status_counts(con)}")
+    if args.dealer or args.limit:
+        from .worker import run_worker
+        n = run_worker(args.db, root, worker_id="w1", only_dealer=args.dealer, limit=args.limit,
+                       crash_after=args.crash_after)
+        print(f"[run] processed {n} job(s); jobs now: {db.status_counts(db.connect(args.db))}")
+        return 0
+    from .supervisor import supervise
+    try:
+        supervise(args.db, root, workers=args.workers, qa_workers=args.qa_workers,
+                  crash_after=args.crash_after, max_restarts=args.max_restarts)
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+def cmd_worker(args):
+    """Internal: one worker process, started by the supervisor."""
+    from .worker import run_worker
+    try:
+        run_worker(args.db, evidence_root(args), worker_id=args.id, role=args.role,
+                   crash_after=args.crash_after)
+    except KeyboardInterrupt:
+        return 130
+    return 0
 
 
 def cmd_status(args):
@@ -149,12 +167,22 @@ def build_parser():
     s.set_defaults(func=cmd_check_session)
 
     s = sub.add_parser("run", help="collect Google profiles with visible browsers")
-    s.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS, help="parallel browsers")
+    s.add_argument("--workers", default=str(config.DEFAULT_WORKERS),
+                   help="total parallel browsers (a number, or 'auto' to size from RAM/CPU)")
+    s.add_argument("--qa-workers", type=int, default=0,
+                   help="how many of the workers are reserved for QA/retries (they only take failed jobs)")
+    s.add_argument("--max-restarts", type=int, default=3, help="restarts allowed per worker process")
     s.add_argument("--dealer", default=None, help="only process this GM dealer ID")
     s.add_argument("--limit", type=int, default=None, help="stop after N dealers")
     s.add_argument("--crash-after", type=int, default=None,
                    help="demo only: force a browser crash after N dealers")
     s.set_defaults(func=cmd_run)
+
+    s = sub.add_parser("worker", help=argparse.SUPPRESS)        # internal, used by the supervisor
+    s.add_argument("--id", required=True)
+    s.add_argument("--role", choices=["collector", "qa"], default="collector")
+    s.add_argument("--crash-after", type=int, default=None)
+    s.set_defaults(func=cmd_worker)
 
     s = sub.add_parser("status", help="show job progress")
     s.add_argument("--exceptions", action="store_true", help="show full exception history")

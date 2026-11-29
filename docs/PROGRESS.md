@@ -13,7 +13,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 4 — One browser, one dealer | ✅ | 9:39 PM | Step 4: discovery worker |
 | 5 — Read the 6 fields | ✅ | 10:00 PM | Step 5: field extraction |
 | 6 — Evidence store + hashing | ✅ | 10:15 PM | Step 6: evidence store + integrity verification |
-| 7 — Parallel workers + crash recovery | ⏳ next | | |
+| 7 — Parallel workers + crash recovery | ✅ | 10:38 PM | Step 7: supervisor, parallel workers, crash recovery, resume |
+| 8 — Findings rules | ⏳ next | | |
 
 ---
 
@@ -259,3 +260,48 @@ MISSING / UNLISTED. On the main evidence folder it also cross-checks the manifes
 
 **Small fix:** long profile names were cutting the `_overview` / `_fields` suffix off folder names;
 the name part is now shortened instead.
+
+## Step 7 — Parallel workers and crash recovery (✅ 10:38 PM CST)
+
+`audit/supervisor.py` runs `python -m audit run --workers N --qa-workers K`. Each worker is its own
+process with its own visible Chrome and its own copy of the signed-in profile. Workers share the
+SQLite job database (WAL, atomic claims, leases) and **one Google pacing schedule** (`nav_pacing`),
+so adding workers does not multiply the request rate.
+- **Resume:** at start, jobs left in progress by a stopped or killed run are put back in the queue
+  (attempt logged `interrupted`); done dealers are skipped.
+- **Worker death:** the supervisor releases the dead worker's job at once and restarts the worker.
+- **Browser crash:** logged `browser_crash`, error evidence saved, **new Chrome on a fresh profile
+  copy**, job retried. `--crash-after N` forces a real crash (`chrome://inducebrowsercrashforrealz`).
+- **Ctrl+C:** each worker puts its current dealer back in the queue and exits.
+- **QA role:** QA workers only take retries.
+- **18-worker design:** [SCALING.md](SCALING.md). This laptop (11.8 GB RAM, 8 CPUs) fits ~10
+  browsers; 18 needs ~18 GB+ RAM and 9+ cores, or two machines on Postgres.
+
+**✅ Checkpoint 7** (8 dealers, 2 collectors + 1 QA worker). Full proof:
+[checkpoints/step7_parallel_crash_resume.txt](checkpoints/step7_parallel_crash_resume.txt)
+- ✅ **3 visible Chrome windows** worked on different dealers at once.
+- ✅ **Forced browser crash** (`--crash-after 1`): Boulevard GMC attempt 1 → `browser_crash`, w1 relaunched
+  Chrome (profile generation 1), and **qa1 retried and completed it** (attempt 2). The 6 evidence files
+  from the crashed attempt were kept.
+- ✅ **Hard stop:** the whole process tree was killed with `taskkill /T /F` once 4 dealers were done,
+  harsher than Ctrl+C. The database showed 4 done, 3 pending, 1 orphaned in progress.
+- ✅ **Resume:** the next run reported "1 dealer left in progress by an earlier run put back in the
+  queue: ['307007']" and "4 done (will be skipped)". It finished **8/8 done, 0 failed**.
+- ✅ **No repeated work:** every dealer has exactly **1 successful attempt**.
+- ✅ **Exception history** (`status --exceptions`) shows all 3 problems with what failed, what was
+  retried, and the final disposition (job done).
+- ✅ `verify`: **536/536 evidence files intact**, database cross-check OK.
+- ✅ `pytest`: **42 of 42** (adds dead-worker release, orphan release, shared pacing, role-aware work queue).
+
+**Problems hit and resolved:**
+1. **Wrong attribution found in this run:** for Alexander GMC of Oxnard, **"Alexander Hyundai of
+   Oxnard"** (same dealer group, next door) was attributed and flagged "possible duplicate". **Fix:**
+   a listing whose name or category names a non-GM make (Hyundai, Ford, Toyota, CDJR …) is rejected
+   with the reason "different franchise". Test added. A live re-run on a fresh database confirmed it:
+   Hyundai rejected; 5 GM profiles kept.
+2. A second `browser_crash` (Waxahachie, "Target crashed") was logged in the same seconds as the hard
+   kill. Most likely the kill reached Chrome a moment before its worker process. It was handled
+   correctly (retried by qa1, completed).
+3. **Observation (cause not confirmed):** the first `verify` after the run took over 2 minutes and was
+   stopped; repeat runs took 1–8 s. It was the first read of 537 freshly written files, so an
+   antivirus scan (McAfee is installed) is the likely cause. No code change was made.

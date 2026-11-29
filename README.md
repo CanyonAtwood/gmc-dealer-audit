@@ -66,3 +66,14 @@ python -m audit check-session  # tool's Chrome on a profile copy: must print SES
 ```
 
 The login stays in `state/` (gitignored). See DECISIONS.md D7–D8.
+
+## Running the audit
+
+```bash
+python -m audit load                                  # read data/audit_dealers.csv (adds new rows only)
+python -m audit run --workers 3 --qa-workers 1        # parallel visible browsers; resume = run it again
+python -m audit status --exceptions                   # progress + full exception history
+python -m audit verify                                # re-hash every evidence file
+```
+
+Scaling to 18 workers (14 collectors + 4 QA/retry): see [docs/SCALING.md](docs/SCALING.md).
