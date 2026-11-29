@@ -1,0 +1,16 @@
+PASS  1. Huston GMC is found (HWY 27 = US-27)
+      evidence: 4 attributed profiles; Huston GMC present=True; reasons=["pin 1.93 mi from GMC's location", 'same street address (21500 HWY27)']
+PASS  2. Huston GMC is primary, Huston Cadillac is a brand listing
+      evidence: {'Huston Cadillac': 'brand', 'Huston GMC': 'primary', 'Huston GMC Parts Department': 'department', 'Auto Repair Lake Wales - Huston Cadillac': 'department'}
+PASS  3. Covert department profiles have hours displayed
+      evidence: {'Covert Buick GMC of Austin Service Center': 'displayed', 'Covert Buick GMC of Austin Auto Parts': 'displayed'}
+PASS  4. 'Buick at RICK BOKMAN, INC.' is a brand listing; Rick Bokman Inc is primary
+      evidence: {'Rick Bokman Inc': 'primary', 'Buick at RICK BOKMAN, INC.': 'brand', 'Rick Bokman Auto Body': 'department', 'Service Center - Rick Bokman Inc': 'department'}
+PASS  5. Hours-pane section titles and sweep queries are clean (no hidden glyph / line breaks)
+      evidence: titles=['Closed · Opens 7\u202fAM Mon', 'Covert Buick GMC', 'Covert Buick GMC of Austin Auto Parts', 'Covert Buick GMC of Austin Service Center']
+PASS  6. Normal run (selectors intact): no layout_changed, fields displayed
+      evidence: layout_changed=0; {'Patriot Collision Center': ['displayed', 'displayed', 'displayed'], 'Ancira Patriot Buick GMC': ['displayed', 'displayed', 'displayed'], 'Patriot Service Department': ['displayed', 'displayed', 'displayed'], 'Parts Center - Patriot Buick GMC': ['displayed', 'displayed', 'displayed'], 'Patriot Quick Lube': ['displayed', 'displayed', 'displayed']}
+PASS  7. Privacy: no Google account email/name/avatar in any repo file
+      evidence: files scanned=59; leaks=[]
+
+7/7 checks passed

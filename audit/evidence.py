@@ -11,8 +11,10 @@ import re
 REDACTED = "[REDACTED_SIGNED_IN_ACCOUNT]"
 REDACTED_AVATAR = "[REDACTED_ACCOUNT_AVATAR]"
 
-# Signed-in account avatars live under googleusercontent.com/a/ (business photos use other paths).
-AVATAR = re.compile(r"https?://lh\d\.googleusercontent\.com/a[-/][A-Za-z0-9_\-./=]+")
+# Google ACCOUNT avatars live under googleusercontent.com/a/ (business photos use other paths).
+# Matches with or without 'https:' (pages also use protocol-relative //lh3...). This also blanks
+# public reviewers' avatars, which are personal data of third parties, not business data.
+AVATAR = re.compile(r"(?:https?:)?//lh\d\.googleusercontent\.com/a[-/][A-Za-z0-9_\-./=]+")
 
 
 def account_identities(html: str) -> set[str]:

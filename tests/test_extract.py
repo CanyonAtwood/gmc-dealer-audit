@@ -94,6 +94,7 @@ def test_google_redirect_links_are_unwrapped():
 def test_redaction_removes_account_identity_but_not_business_text():
     html = ('<meta name="og-profile-acct" content="someone@gmail.com"><a aria-label="Google Account: Pat Doe '
             '(someone@gmail.com)"></a>["Pat"] <img src="https://lh3.googleusercontent.com/a/ACg8abc=s64">'
+            '<div style="background-image: url(&quot;//lh3.googleusercontent.com/a/ACg8xyz=w36&quot;)"></div>'
             '<h1>Patriot Buick GMC</h1>')
     out, rep = evidence.redact_account(html)
     assert "someone@gmail.com" not in out and "Pat Doe" not in out and '"Pat"' not in out

@@ -199,3 +199,25 @@ never changes a Google field.
    The first version missed the standalone first name and the avatar URL; a plain-text search of the
    fixtures caught this and the redaction was widened. A repo-wide search now finds no personal
    info in any committed file.
+
+### ✅ Bug-fix verification (before Step 6)
+
+Fresh live run on a brand-new database (Covert, Huston, Rick Bokman, Patriot), then
+`python tools/verify_bugfixes.py` checked each fix automatically. Full output is in
+[checkpoints/step5_bugfix_verification.txt](checkpoints/step5_bugfix_verification.txt).
+
+| # | Bug | Result |
+|---|---|---|
+| 1 | Huston GMC reported as "no profile" (HWY 27 vs US-27) | ✅ PASS: found, "same street address (21500 HWY27)" |
+| 2 | Huston Cadillac picked as primary | ✅ PASS: Huston GMC = primary, Huston Cadillac = brand |
+| 3 | Department hours missed (inline table) | ✅ PASS: both Covert departments show hours |
+| 4 | "Buick at RICK BOKMAN" marked as a duplicate | ✅ PASS: brand listing; Rick Bokman Inc = primary |
+| 5 | Hidden glyph in hours-pane section titles | ✅ PASS: titles and sweep queries clean |
+| 6 | Normal run has no false layout alarms | ✅ PASS: 0 layout_changed, all fields displayed (5 Patriot profiles) |
+| 7 | Privacy: no account identity in repo files | ✅ PASS (after one more fix, below) |
+
+**The verification found one more gap:** the avatar rule only matched `https://lh3.googleusercontent.com/a/…`,
+but pages also use protocol-relative `//lh3.googleusercontent.com/a/…`. Two **public reviewers'** avatar
+links (not the signed-in account) had survived in a fixture. The rule now matches both forms, the
+fixtures were re-cleaned, and the redaction test covers the protocol-relative form. Result: 7 of 7 PASS,
+`pytest` 32 of 32.
