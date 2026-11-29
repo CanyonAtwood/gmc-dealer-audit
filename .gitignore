@@ -11,3 +11,6 @@ state/
 evidence/*
 !evidence/.gitkeep
 reports/*_rebuilt.json
+
+# Office lock files (created while a workbook is open; contain the Office user name)
+~$*
