@@ -1,24 +1,24 @@
 dealer                              st  audit status  profile health    prof  high  med  low  review
 ALEXANDER GMC OF OXNARD             CA  Completed     Gaps found           5     0    1    2       1
-BOULEVARD GMC                       CA  Completed     Gaps found           2     0    1    2       2
+BOULEVARD GMC                       CA  Completed     Gaps found           2     0    1    2       1
 CHEVROLET GMC OF SANGER             CA  Completed     Gaps found           3     0    2    0       0
 RELIABLE CADILLAC                   CA  Completed     Gaps found           2     0    1    1       0
 CHEVROLET GMC OF QUINCY INC.        FL  Completed     Gaps found           1     0    2    0       0
-COGGIN BUICK-GMC OF ORANGE PARK     FL  Completed     Gaps found           4     0    0    2       1
+COGGIN BUICK-GMC OF ORANGE PARK     FL  Completed     Gaps found           4     0    0    2       0
 GARBER CHEVROLET BUICK GMC, INC.    FL  Completed     Gaps found           3     0    2    3       0
 HUSTON GMC                          FL  Completed     Gaps found           4     0    1    2       1
 BAKER BUICK GMC HUDSONVILLE         MI  Completed     Gaps found           1     0    1    0       0
 BAKER CHEVROLET GMC SOUTH HAVEN     MI  Completed     Gaps found           3     0    3    1       1
 RICHARDSON-MIDLAND, INC.            MI  Completed     Gaps found           2     0    0    1       0
-TEAM ONE CHEVROLET-BUICK-GMC, INC.  MI  Completed     Gaps found           6     0    2    7       5
-RICK BOKMAN, INC.                   NY  Completed     Gaps found           4     0    0    4       2
+TEAM ONE CHEVROLET-BUICK-GMC, INC.  MI  Completed     Gaps found           6     0    2    7       1
+RICK BOKMAN, INC.                   NY  Completed     Gaps found           4     0    0    4       1
 SIMMONS ROCKWELL CHEVROLET GMC      NY  Completed     Gaps found           1     0    1    0       0
-SPURR CHEVROLET, GMC LLC            NY  Completed     Gaps found           3     0    1    4       4
+SPURR CHEVROLET, GMC LLC            NY  Completed     Gaps found           3     0    1    4       2
 VAN BUREN GMC                       NY  Completed     Gaps found           1     0    1    0       0
 COVERT BUICK GMC                    TX  Completed     Gaps found           3     0    1    0       0
 LEGACY CHEVROLET GMC OF WAXAHACHIE  TX  Completed     Gaps found           4     0    1    3       0
 PATRIOT BUICK GMC                   TX  Completed     Gaps found           5     0    0    2       1
-PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4     0    4    2       1
+PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4     0    4    2       0
 
 == ALEXANDER GMC OF OXNARD (OXNARD, CA) | audit: Completed | health: Gaps found
    [MEDIUM] conflict_phone             Alexander Buick GMC
@@ -39,10 +39,9 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
    [LOW   ] department_address_differs Boulevard Collision Center
             '2141 E 28th St, Signal Hill, CA 90755' vs main store '2800 Cherry Ave, Signal Hill, CA 90755'.
             -> Confirm this department's address; it differs from the main store's.
-   [LOW   ] field_not_observed         Boulevard Collision Center
-            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
-            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
-   [REVIEW] Confirm by hand: website not observed on 'Boulevard Collision Center'.
+   [LOW   ] field_missing              Boulevard Collision Center
+            website: Google shows 'Add website'.
+            -> Add the missing website in Google Business Profile (Google shows an 'Add' prompt).
    [REVIEW] Attribution check: 'Boulevard Collision Center' matched without an exact address match (pin 0.11 mi from GMC's location; address differs (GMC 2800 CHERRY vs Google 2141 28TH)).
 
 == CHEVROLET GMC OF SANGER (Sanger, CA) | audit: Completed | health: Gaps found
@@ -70,13 +69,12 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
             -> Confirm the official website and align Google with the dealer record.
 
 == COGGIN BUICK-GMC OF ORANGE PARK (Jacksonville, FL) | audit: Completed | health: Gaps found
-   [LOW   ] field_not_observed         Coggin Buick GMC in Jacksonville Parts Department
-            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
-            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_missing              Coggin Buick GMC in Jacksonville Parts Department
+            phone: Google shows 'Add place's phone number'.
+            -> Add the missing phone in Google Business Profile (Google shows an 'Add' prompt).
    [LOW   ] name_differs               Coggin Buick GMC in Jacksonville
             Google: 'Coggin Buick GMC in Jacksonville'; GMC record: 'COGGIN BUICK-GMC OF ORANGE PARK'.
             -> Confirm the public business name; align Google and GMC records if one is outdated.
-   [REVIEW] Confirm by hand: phone not observed on 'Coggin Buick GMC in Jacksonville Parts Department'.
 
 == GARBER CHEVROLET BUICK GMC, INC. (Green Cove Springs, FL) | audit: Completed | health: Gaps found
    [MEDIUM] conflict_phone             Garber Chevrolet Buick GMC
@@ -139,18 +137,18 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
    [MEDIUM] possible_duplicate         Team One Chevrolet Buick GMC
             A second primary-looking listing at the dealer's site (pin 0.02 mi from GMC's location; same street address (1616 LANSING)).
             -> Review both listings; keep the verified one and request removal or merge of the duplicate.
-   [LOW   ] field_not_observed         BUICK at TEAM ONE
-            hours: no hours row on the profile
-            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
-   [LOW   ] field_not_observed         Team One Chev
-            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
-            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
-   [LOW   ] field_not_observed         Team One Chev
-            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
-            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
-   [LOW   ] field_not_observed         Team One Chev
-            hours: no hours row on the profile
-            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_missing              BUICK at TEAM ONE
+            hours: Google shows 'Add hours'.
+            -> Add the missing hours in Google Business Profile (Google shows an 'Add' prompt).
+   [LOW   ] field_missing              Team One Chev
+            phone: Google shows 'Add place's phone number'.
+            -> Add the missing phone in Google Business Profile (Google shows an 'Add' prompt).
+   [LOW   ] field_missing              Team One Chev
+            website: Google shows 'Add website'.
+            -> Add the missing website in Google Business Profile (Google shows an 'Add' prompt).
+   [LOW   ] field_missing              Team One Chev
+            hours: Google shows 'Add hours'.
+            -> Add the missing hours in Google Business Profile (Google shows an 'Add' prompt).
    [LOW   ] name_differs               Team One Buick GMC
             Google: 'Team One Buick GMC'; GMC record: 'TEAM ONE CHEVROLET-BUICK-GMC, INC.'.
             -> Confirm the public business name; align Google and GMC records if one is outdated.
@@ -161,25 +159,20 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
             Google shows 'Claim this business'.
             -> Claim and verify this listing so the dealership controls its information.
    [REVIEW] Decide whether 'Team One Chevrolet Buick GMC' is a duplicate of the primary listing.
-   [REVIEW] Confirm by hand: hours not observed on 'BUICK at TEAM ONE'.
-   [REVIEW] Confirm by hand: phone not observed on 'Team One Chev'.
-   [REVIEW] Confirm by hand: website not observed on 'Team One Chev'.
-   [REVIEW] Confirm by hand: hours not observed on 'Team One Chev'.
 
 == RICK BOKMAN, INC. (OLEAN, NY) | audit: Completed | health: Gaps found
    [LOW   ] department_address_differs Rick Bokman Auto Body
             '813 E State St, Olean, NY 14760' vs main store '1019 E State St, Olean, NY 14760'.
             -> Confirm this department's address; it differs from the main store's.
-   [LOW   ] field_not_observed         Buick at RICK BOKMAN, INC.
-            hours: no hours row on the profile
-            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_missing              Buick at RICK BOKMAN, INC.
+            hours: Google shows 'Add hours'.
+            -> Add the missing hours in Google Business Profile (Google shows an 'Add' prompt).
    [LOW   ] unclaimed                  Buick at RICK BOKMAN, INC.
             Google shows 'Claim this business'.
             -> Claim and verify this listing so the dealership controls its information.
    [LOW   ] unclaimed                  Rick Bokman Auto Body
             Google shows 'Claim this business'.
             -> Claim and verify this listing so the dealership controls its information.
-   [REVIEW] Confirm by hand: hours not observed on 'Buick at RICK BOKMAN, INC.'.
    [REVIEW] Attribution check: 'Rick Bokman Auto Body' matched without an exact address match (pin 0.20 mi from GMC's location; address differs (GMC 1019 STATE vs Google 813 STATE)).
 
 == SIMMONS ROCKWELL CHEVROLET GMC (Bath, NY) | audit: Completed | health: Gaps found
@@ -194,17 +187,15 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
    [LOW   ] department_address_differs Spurr Auto Group
             '6331 Brockport Spencerport Rd, Brockport, NY 14420' vs main store '6325 Brockport Spencerport Rd, Brockport, NY 14420'.
             -> Confirm this department's address; it differs from the main store's.
-   [LOW   ] field_not_observed         Spurr Auto Group
-            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
-            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
-   [LOW   ] field_not_observed         Spurr Auto Group
-            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
-            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_missing              Spurr Auto Group
+            phone: Google shows 'Add place's phone number'.
+            -> Add the missing phone in Google Business Profile (Google shows an 'Add' prompt).
+   [LOW   ] field_missing              Spurr Auto Group
+            website: Google shows 'Add website'.
+            -> Add the missing website in Google Business Profile (Google shows an 'Add' prompt).
    [LOW   ] unclaimed                  Spurr Auto Group
             Google shows 'Claim this business'.
             -> Claim and verify this listing so the dealership controls its information.
-   [REVIEW] Confirm by hand: phone not observed on 'Spurr Auto Group'.
-   [REVIEW] Confirm by hand: website not observed on 'Spurr Auto Group'.
    [REVIEW] Decide whether 'Spurr Auto Group' is a duplicate of the primary listing.
    [REVIEW] Attribution check: 'Spurr Auto Group' matched without an exact address match (pin 0.06 mi from GMC's location; address differs (GMC 6325 BROCKPORT vs Google 6331 BROCKPORT)).
 
@@ -254,10 +245,9 @@ PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4    
    [MEDIUM] website_broken             Port Lavaca Chevrolet GMC Service Center
             https://www.portlavacachevrolet.com/service-department/?utm_source=google&utm_medium=organic&utm_content=gbp_website_button returns HTTP 404.
             -> Fix the listed website: it returns HTTP 404.
-   [LOW   ] field_not_observed         Chevrolet Body Shop
-            hours: no hours row on the profile
-            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_missing              Chevrolet Body Shop
+            hours: Google shows 'Add hours'.
+            -> Add the missing hours in Google Business Profile (Google shows an 'Add' prompt).
    [LOW   ] unclaimed                  Chevrolet Body Shop
             Google shows 'Claim this business'.
             -> Claim and verify this listing so the dealership controls its information.
-   [REVIEW] Confirm by hand: hours not observed on 'Chevrolet Body Shop'.

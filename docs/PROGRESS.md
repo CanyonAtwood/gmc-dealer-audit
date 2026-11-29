@@ -454,3 +454,19 @@ text contained "Add missing information … **Add hours**", but the tool had rec
   5 fields are unchanged.
 - **Not yet done (deliberately):** re-checking the other `not_observed` fields from the real run and
   refreshing the report. The delivered report still shows the old status for this profile until then.
+
+### ✅ F1–F2: the "Add …" prompt bug corrected across the real run
+
+- **F1 dry run** re-read all 61 profiles (366 fields) from the saved Google pages offline: **356/356
+  displayed values identical**. It found **10** fields recorded `not_observed` that Google actually marks
+  with an "Add …" prompt. It also found a **second wording bug**: "Add place's phone number" (3 phone fields).
+  The prompt rules now accept "Add …" plus the field name anywhere in a short label; tests cover the real wordings.
+- **F2 apply:** 10 corrections on 7 secondary listings (Boulevard Collision Center, Coggin Parts Dept,
+  Chevrolet Body Shop, Buick at RICK BOKMAN, Spurr Auto Group, BUICK at TEAM ONE, Team One Chev), each
+  logged in `field_revisions` with proof, reason and code commit `1c01123`, and saved as new
+  write-once evidence (14 files).
+- Re-running the dry run → **0 differences**. `verify` → **1,298/1,298 PASS** (original 1,284 untouched + 14 new).
+  Report rebuilt with a **Revisions** sheet; JSON rebuilt exactly; **final checks 34/34**; there are no
+  `not_observed` fields left (10 `explicitly_missing`, shown as low-severity `field_missing` findings).
+- Also fixed: `final_checks.py` rewrote `TEST_RESULTS.md` from scratch and dropped the E1–E6 section.
+  It now keeps hand-written sections.

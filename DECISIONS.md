@@ -205,3 +205,20 @@ and the tool reuses that session.
 - **Phone conflicts are reported, not judged:** many dealers show a different number on Google than in
   GMC's record (often call tracking). The tool reports the mismatch and asks for confirmation rather
   than deciding which is right.
+
+## D15 — How results are corrected after collection (2026-11-29)
+
+When a bug in reading pages is found after collection, the fix is applied **only from the saved
+evidence**, with a full record. Nothing is quietly edited:
+1. Fix the extractor and add a test using the real page that exposed the bug.
+2. **Dry run** (`tools/reparse_evidence.py`): re-read every attributed profile's saved Google pages
+   offline. Every previously displayed value must come out identical, or nothing is applied.
+3. **Apply** (`--apply`): update only the differing fields; log each in `field_revisions` (old → new,
+   proof text, reason, code commit, source evidence folders, UTC); save the re-read result as new
+   write-once evidence (`<dealer>/reparse_<date>_commit_<sha>/…`) hashed into the manifest and the
+   database. The original evidence is never modified.
+4. Rebuild the findings and report. The report's **Revisions** sheet lists every correction.
+
+The alternative, re-collecting from live Google, was rejected for this case: the pages may have
+changed since the run, which would mix two points in time, and the saved pages already prove the
+correct reading.

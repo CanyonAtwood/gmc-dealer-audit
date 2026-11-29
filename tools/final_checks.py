@@ -235,5 +235,11 @@ lines = [f"# Final checks — results", "",
          "| # | Requirement | Result | Evidence |", "|---|---|---|---|"]
 for cid, text, status, evid in rows:
     lines.append(f"| {cid} | {text} | {status} | {str(evid).replace('|', '/')} |")
-out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+# keep any hand-written sections that follow the automated table (e.g. the handoff demo results E1-E6)
+keep = ""
+if out.exists():
+    prev = out.read_text(encoding="utf-8")
+    i = prev.find("\n## ")
+    keep = prev[i:] if i >= 0 else ""
+out.write_text("\n".join(lines) + "\n" + keep, encoding="utf-8")
 print(f"\n{passed}/{len(rows)} PASS -> {out}")
