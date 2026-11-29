@@ -136,3 +136,14 @@ def test_hours_status_line_is_not_a_department_name():
     assert extract.is_hours_status("Open 24 hours")
     assert not extract.is_hours_status("Covert Buick GMC of Austin Service Center")
     assert not extract.is_hours_status("Opelika Chevrolet Buick GMC")
+
+
+def test_add_prompt_wordings_seen_on_real_pages():
+    rx = extract.ADD_PROMPTS
+    assert rx["phone"].search("Add place's phone number")          # Team One Chev, Coggin Parts, Spurr Auto Group
+    assert rx["phone"].search("Add phone number") and rx["phone"].search("Add a phone")
+    assert rx["website"].search("Add website") and rx["hours"].search("Add hours")
+    assert rx["hours"].search("Add opening hours")
+    for not_a_prompt in ("Add a label", "Add photos & videos", "Add a photo", "Add missing information",
+                         "Suggest an edit", "Phone: (512) 518-6718"):
+        assert not any(r.search(not_a_prompt) for r in rx.values()), not_a_prompt

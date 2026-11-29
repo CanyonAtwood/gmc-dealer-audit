@@ -30,12 +30,14 @@ SELECTORS = {
     "hours_button": 'button[data-item-id="oh"], [data-item-id="oh"]',
     "hours_day": 'button[data-value][jsaction*="openhours"], button[data-value][aria-label$="Copy open hours"]',
 }
+# Google words these prompts several ways ("Add website", "Add hours", "Add place's phone number"),
+# so: a short label that starts with "Add" and names the field anywhere after it.
 ADD_PROMPTS = {
-    "address": re.compile(r"^add (an? )?address", re.I),
-    "phone": re.compile(r"^add (a )?phone", re.I),
-    "website": re.compile(r"^add (a )?website", re.I),
-    "hours": re.compile(r"^add (opening |business )?hours", re.I),
-    "category": re.compile(r"^add (a )?category", re.I),
+    "address": re.compile(r"^add\b[^.]{0,30}\baddress\b", re.I),
+    "phone": re.compile(r"^add\b[^.]{0,30}\bphone\b", re.I),
+    "website": re.compile(r"^add\b[^.]{0,30}\bwebsite\b", re.I),
+    "hours": re.compile(r"^add\b[^.]{0,30}\bhours\b", re.I),
+    "category": re.compile(r"^add\b[^.]{0,30}\bcategor(y|ies)\b", re.I),
 }
 # Demo / test hook: AUDIT_BREAK_SELECTORS=address,phone replaces those selectors with one that
 # matches nothing, to show how a changed Google layout is reported (not_observed + layout_changed).
