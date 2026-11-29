@@ -505,3 +505,20 @@ tweak. The delivered report/release (v1.1) is unaffected by (1): its corrections
   profiles still `displayed`.
 - **Delivered data unchanged:** saved-page dry run on the real run → 356/356 identical, **0 differences** (the v1.1
   report already had these corrections).
+
+### ✅ Item 2 (F6): Ctrl+C from the VS Code terminal works
+
+- **Cause of the earlier "Ctrl+C did nothing" attempts:** the Chrome windows the audit opens take the keyboard
+  focus, so Ctrl+C went to Chrome ("copy"), not the terminal. Evidence: `^C` registered fine at the prompt between
+  runs, and once the terminal text was clicked first, Ctrl+C stopped the run. The demo script now says to click the
+  terminal before pressing Ctrl+C, and explains why.
+- **Your run (VS Code terminal, real keyboard):** Ctrl+C after the first dealer → both workers put their dealers back
+  (`stopped: … put back in the queue`), end state **1 done / 5 pending / 0 in progress**, exceptions show both attempts as
+  `interrupted` → requeued. **Resume:** "1 done (will be skipped), 5 pending"; the 2 interrupted dealers finished on
+  attempt 2; **6/6 done, 0 failed**. The live 'Add …' fix also showed again (Coggin Parts `phone=expl`).
+- **Cosmetic:** after Ctrl+C, 4 lines of `Future exception was never retrieved / Connection closed while reading from
+  the driver` appeared (Playwright's driver also receives Ctrl+C). Data was unaffected. The worker now exits immediately
+  (`os._exit(130)`) once its dealer is safely requeued. **Not yet confirmed with a real Ctrl+C** (skipped by choice);
+  all 66 automated tests pass.
+- Two attempts to send Ctrl+C automatically through `tools/ctrlc_demo.py` ended about 2 s after start because its
+  separate console window closed. The cause was not confirmed. Run directly in the shell, the helper worked normally.

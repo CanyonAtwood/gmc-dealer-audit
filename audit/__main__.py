@@ -91,7 +91,14 @@ def cmd_worker(args):
         run_worker(args.db, evidence_root(args), worker_id=args.id, role=args.role,
                    crash_after=args.crash_after)
     except KeyboardInterrupt:
-        return 130
+        # By now the worker has already put its dealer back in the queue (committed to the database).
+        # Ctrl+C also reached Playwright's browser driver, so a normal interpreter shutdown would print
+        # "Future exception was never retrieved / Connection closed while reading from the driver"
+        # noise. Exit immediately instead; nothing is left unsaved.
+        import os
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(130)
     return 0
 
 

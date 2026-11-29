@@ -64,8 +64,13 @@ python tools/make_demo_copy.py --stop-resume       # fresh 6-dealer queue at sta
 python -m audit --db state/demo/stop_resume.db run --workers 2
 ```
 
-When **3** lines ending in `-> discovery complete` have appeared, **click inside the terminal, make
-sure no text is selected, and press Ctrl+C once.**
+When **1–3** lines ending in `-> discovery complete` have appeared, **click on the text inside the VS Code
+terminal, make sure no text is selected, and press Ctrl+C once.**
+
+> ⚠️ **Why the click matters:** when the audit starts, the Chrome windows it opens take the keyboard focus.
+> A Ctrl+C pressed then goes to Chrome (where it means "copy") and the run keeps going. Clicking the terminal
+> text first gives the keyboard back to the terminal. This was the cause of every "Ctrl+C did nothing"
+> attempt during rehearsal.
 
 **Expect:** `stopped: <dealer> put back in the queue` and `(stopped by Ctrl+C; run the same command again to resume)`.
 
