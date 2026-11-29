@@ -56,7 +56,13 @@ def cmd_check_session(args):
 
 
 def cmd_run(args):
-    print(f"[run] would start {args.workers} visible browser worker(s)  (built in Steps 4 + 7)")
+    from .worker import run_worker
+    if args.workers > 1:
+        print(f"[run] parallel workers arrive in Step 7; running 1 worker for now")
+    n = run_worker(args.db, worker_id="w1", only_dealer=args.dealer, limit=args.limit)
+    print(f"[run] processed {n} job(s)")
+    con = db.connect(args.db)
+    print(f"[run] jobs now: {db.status_counts(con)}")
 
 
 def cmd_status(args):
@@ -110,6 +116,8 @@ def build_parser():
 
     s = sub.add_parser("run", help="collect Google profiles with visible browsers")
     s.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS, help="parallel browsers")
+    s.add_argument("--dealer", default=None, help="only process this GM dealer ID")
+    s.add_argument("--limit", type=int, default=None, help="stop after N dealers")
     s.add_argument("--crash-after", type=int, default=None,
                    help="demo only: force a browser crash after N dealers")
     s.set_defaults(func=cmd_run)

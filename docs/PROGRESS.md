@@ -10,7 +10,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 1 — Lock 20-dealer list | ✅ | 8:44 PM | Step 1: locked audit dealer list |
 | 2 — Skeleton + command-line tool | ✅ | 8:56 PM | Step 2: project skeleton and command-line tool |
 | 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
-| 4 — One browser, one dealer | 🔧 in progress (sign-in issue resolved) | | |
+| 4 — One browser, one dealer | ✅ | 9:39 PM | Step 4: discovery worker |
+| 5 — Read the 6 fields | ⏳ next | | |
 
 ---
 
@@ -117,3 +118,34 @@ be secure."* Google blocks sign-in on automation-controlled browsers. Details ar
 **Problems hit and resolved during R5:** the hours row sometimes ignores the first click, which
 looked like the panel "not opening". The tool now alternates click and Enter, up to 4 tries, and
 records how many it took (it took 3 in both R6 runs).
+
+### ✅ Checkpoint 4 (9:39 PM CST)
+
+New modules: `audit/google.py` (page reading, challenge detection, ID parsing), `audit/match.py`
+(attribution rules with reasons), `audit/worker.py` (discovery routes, job loop, error
+classification). New tables: `observations` (what each route saw) and a wider `profiles` table.
+
+**Live run on Covert Buick GMC, Austin** (`python -m audit --db state/checkpoint4.db run --dealer 118653`):
+
+| Result | Profile | ID | Why |
+|---|---|---|---|
+| ✅ primary | Covert Buick GMC (GMC dealer) | cid:2598124604039423355 | pin 0.03 mi, same street address |
+| ✅ department | Covert Buick GMC of Austin Auto Parts | cid:9341191035487761774 | pin 0.04 mi, same street address |
+| ✅ department | Covert Buick GMC of Austin Service Center | cid:5268118702010196403 | pin 0.03 mi, shared name word COVERT |
+| ❌ rejected | Covert Buick GMC Bee Cave | cid:2063665652496547318 | 16.7 mi away, different address |
+| ❌ rejected | Covert Buick GMC Bee Cave Service & Parts | cid:2599062361882327422 | 16.8 mi away |
+| ❌ rejected | Covert Collision Center | cid:3384620902573862217 | 3.8 mi away, different address |
+
+- ✅ Visible Chrome searched Google, then Maps, and landed on the right profile.
+- ✅ Profile IDs (CID, plus place ID where Google exposes it) are saved in `profiles`.
+- ✅ A dealer with several listings gets **separate profile rows**, never merged.
+- ✅ 10 route observations were recorded, and the job was marked done with the disposition
+  "3 profile(s): 1 primary, 2 department".
+- ✅ **Challenge detection:** forcing the tool's browser onto `google.com/sorry` → `challenge_page`
+  (HTTP 429, 4 signals). The real **HTTP-200** CAPTCHA captured earlier is a test fixture (IP
+  redacted) and is also detected.
+- ✅ `pytest`: 20 of 20 passed (adds tests for challenge detection, ID parsing and attribution rules).
+
+**Problem hit and resolved:** the hours-pane section titles came with a hidden icon glyph on a line
+of its own, which put stray line breaks into the sweep queries and stopped the "same as primary"
+check from matching. The fix keeps only the last real text line.

@@ -72,12 +72,33 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE TABLE IF NOT EXISTS profiles (
     profile_pk        INTEGER PRIMARY KEY AUTOINCREMENT,
     dealer_id         TEXT NOT NULL REFERENCES dealers(dealer_id),
-    google_profile_id TEXT NOT NULL,            -- place ID / CID from Google
+    google_profile_id TEXT NOT NULL,            -- cid:<n> (or place_id:/kg: when no CID)
     attempt_id        INTEGER REFERENCES attempts(attempt_id),
-    discovery_route   TEXT,                     -- how we found it (search, maps_name, maps_address ...)
+    belongs           INTEGER NOT NULL,         -- 1 = attributed to this dealer, 0 = rejected candidate
+    role              TEXT,                     -- primary / department / brand / possible_duplicate
+    discovery_route   TEXT,                     -- how we found it (maps_name, maps_address, sweep ...)
+    google_name       TEXT,
+    google_address    TEXT,
+    google_category   TEXT,
+    ids_json          TEXT,                     -- every Google ID seen (cid, feature_id, place_id, kg_mid, lat/lon)
+    attribution_json  TEXT,                     -- why it was (or wasn't) attributed: distance, address, name words
     source_url        TEXT,
     collected_utc     TEXT,
     UNIQUE (dealer_id, google_profile_id)
+);
+
+CREATE TABLE IF NOT EXISTS observations (     -- what each discovery route actually saw
+    obs_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id       TEXT NOT NULL REFERENCES dealers(dealer_id),
+    attempt_id      INTEGER REFERENCES attempts(attempt_id),
+    route           TEXT NOT NULL,              -- google_search / maps_name / maps_address / maps_phone / sweep:* / open_place
+    query           TEXT,
+    url             TEXT,
+    http_status     INTEGER,
+    outcome         TEXT NOT NULL,              -- ok / challenge_page / consent_interstitial / timeout / no_results / no_business_panel / error
+    detail          TEXT,
+    candidates_json TEXT,
+    observed_utc    TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS fields (
@@ -120,8 +141,19 @@ def connect(db_path) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")      # many readers + one writer at a time, safe for workers
     con.execute("PRAGMA foreign_keys=ON")
     con.execute("PRAGMA busy_timeout=30000")
+    _migrate(con)
     con.executescript(SCHEMA)
     return con
+
+
+def _migrate(con):
+    """Step 4 widened the (still empty) profiles table. Rebuild it if it's the old, empty shape."""
+    cols = [r[1] for r in con.execute("PRAGMA table_info(profiles)")]
+    if cols and "belongs" not in cols:
+        if con.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] == 0:
+            con.execute("DROP TABLE profiles")
+        else:
+            raise RuntimeError("profiles table has old shape and data; migrate manually")
 
 
 @contextmanager
@@ -170,7 +202,7 @@ def load_dealers(con, csv_path, max_attempts=DEFAULT_MAX_ATTEMPTS) -> dict:
 
 
 # ---------------------------------------------------------------- claim / finish
-def claim_job(con, worker_id, role="collector", lease_sec=DEFAULT_LEASE_SEC):
+def claim_job(con, worker_id, role="collector", lease_sec=DEFAULT_LEASE_SEC, only_dealer=None):
     """
     Atomically give this worker one job, or None if there's nothing to do.
 
@@ -197,10 +229,14 @@ def claim_job(con, worker_id, role="collector", lease_sec=DEFAULT_LEASE_SEC):
 
         # 2) Pick a job for this worker's role.
         where = "status='pending' AND attempt_count < max_attempts"
+        params = []
         if role == "qa":
             where += " AND attempt_count > 0"
+        if only_dealer:
+            where += " AND dealer_id = ?"
+            params.append(only_dealer)
         job = con.execute(
-            f"SELECT * FROM jobs WHERE {where} ORDER BY attempt_count, dealer_id LIMIT 1").fetchone()
+            f"SELECT * FROM jobs WHERE {where} ORDER BY attempt_count, dealer_id LIMIT 1", params).fetchone()
         if job is None:
             return None
 
@@ -258,6 +294,40 @@ def fail_attempt(con, dealer_id, attempt_id, worker_id, error_type, error_messag
              None if retry else f"collection failed: {error_type}",
              now, None if retry else now, dealer_id, worker_id))
         return decision
+
+
+# ---------------------------------------------------------------- discovery results
+def add_observation(con, dealer_id, attempt_id, obs):
+    with locked(con):
+        con.execute(
+            "INSERT INTO observations (dealer_id, attempt_id, route, query, url, http_status, outcome, "
+            "detail, candidates_json, observed_utc) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (dealer_id, attempt_id, obs["route"], obs.get("query"), obs.get("url"), obs.get("http_status"),
+             obs["outcome"], json.dumps(obs.get("detail")) if obs.get("detail") is not None else None,
+             json.dumps(obs.get("candidates", [])), obs.get("observed_utc") or utc_now()))
+
+
+def upsert_profile(con, dealer_id, attempt_id, p):
+    """Insert or refresh one Google profile for a dealer (a re-run updates, never duplicates)."""
+    with locked(con):
+        con.execute(
+            "INSERT INTO profiles (dealer_id, google_profile_id, attempt_id, belongs, role, discovery_route, "
+            "google_name, google_address, google_category, ids_json, attribution_json, source_url, collected_utc) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(dealer_id, google_profile_id) DO UPDATE SET attempt_id=excluded.attempt_id, "
+            "belongs=excluded.belongs, role=excluded.role, discovery_route=excluded.discovery_route, "
+            "google_name=excluded.google_name, google_address=excluded.google_address, "
+            "google_category=excluded.google_category, ids_json=excluded.ids_json, "
+            "attribution_json=excluded.attribution_json, source_url=excluded.source_url, "
+            "collected_utc=excluded.collected_utc",
+            (dealer_id, p["google_profile_id"], attempt_id, int(p["belongs"]), p.get("role"), p.get("route"),
+             p.get("name"), p.get("address"), p.get("category"), json.dumps(p.get("ids", {})),
+             json.dumps(p.get("attribution", {})), p.get("url"), utc_now()))
+
+
+def profiles_for(con, dealer_id):
+    return [dict(r) for r in con.execute(
+        "SELECT * FROM profiles WHERE dealer_id=? ORDER BY belongs DESC, role, profile_pk", (dealer_id,))]
 
 
 # ---------------------------------------------------------------- reporting helpers
