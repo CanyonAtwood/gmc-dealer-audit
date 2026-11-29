@@ -103,6 +103,13 @@ def build_report_data(con, evidence_root) -> dict:
         evidence.append({**r, "source_url": m.get("source_url"), "label": m.get("label")})
 
     csv_hashes = sorted({r[0] for r in con.execute("SELECT DISTINCT source_csv_sha256 FROM dealers")})
+    revisions = []
+    for r in con.execute("SELECT r.*, d.dealer_name, p.google_name FROM field_revisions r "
+                         "JOIN dealers d USING (dealer_id) JOIN profiles p USING (profile_pk) ORDER BY revision_id"):
+        r = dict(r)
+        revisions.append({**{k: v for k, v in r.items() if not k.endswith("_json") and k != "source_evidence"},
+                          "old_support": _j(r["old_support_json"], {}), "new_support": _j(r["new_support_json"], {}),
+                          "source_evidence": _j(r["source_evidence"], [])})
     return {
         "report": {"title": "GMC Dealer Google Business Profile Audit", "generated_utc": utc_now(),
                    "tool_version": __version__, "evidence_root": str(evidence_root),
@@ -115,6 +122,7 @@ def build_report_data(con, evidence_root) -> dict:
                    "note": "GMC dealer-record data is used only for comparison; it is never reported as displayed on Google."},
         "dealers": dealers,
         "evidence_files": evidence,
+        "field_revisions": revisions,
     }
 
 
@@ -203,7 +211,9 @@ def write_workbook(data, out_path) -> dict:
                  ("Dealers audited", rep["dealer_count"]), ("Dealer list CSV SHA-256", ", ".join(rep["dealer_list_csv_sha256"])),
                  ("Evidence folder", rep["evidence_root"]), ("Evidence files", len(data["evidence_files"])),
                  ("Embedded JSON SHA-256", js_sha), ("Embedded JSON length (chars)", len(js)),
-                 ("Embedded JSON chunks", len(chunks)), ("Note", rep["note"])]:
+                 ("Embedded JSON chunks", len(chunks)),
+                 ("Field revisions after collection", f"{len(data.get('field_revisions', []))} (see the Revisions sheet)"),
+                 ("Note", rep["note"])]:
         _put(ws, r, 1, k).font = Font(bold=True); _put(ws, r, 2, v); r += 1
 
     r += 1
@@ -387,6 +397,19 @@ def write_workbook(data, out_path) -> dict:
              e["sha256"], e["bytes"], e["source_url"], e["created_utc"]] for e in data["evidence_files"]]
     _table(ws, hdr, rows, {"Path (under evidence folder)": 70, "SHA-256": 68, "Source URL": 50, "Capture": 34,
                            "Google profile ID": 26})
+
+    # ---------------------------------------------------------------- Revisions
+    ws = wb.create_sheet("Revisions")
+    hdr = ["Revision ID", "GM dealer ID", "Dealer", "Google profile ID", "Google name", "Field", "Old status",
+           "New status", "Proof (new)", "Reason", "Code commit", "Re-read from (saved evidence)",
+           "New evidence folder", "Revised (UTC)"]
+    rows = [[r["revision_id"], r["dealer_id"], r["dealer_name"], r["google_profile_id"], r["google_name"],
+             r["field_name"], r["old_status"], r["new_status"], (r["new_support"] or {}).get("support"),
+             r["reason"], r["code_commit"], "\n".join(r["source_evidence"]), r["new_evidence_dir"], r["revised_utc"]]
+            for r in data.get("field_revisions", [])]
+    _table(ws, hdr, rows, {"Dealer": 28, "Google name": 34, "Reason": 70, "Re-read from (saved evidence)": 60,
+                           "New evidence folder": 50, "Google profile ID": 26, "Proof (new)": 26},
+           wrap_cols={"Reason", "Re-read from (saved evidence)"})
 
     # ---------------------------------------------------------------- JSON
     ws = wb.create_sheet("JSON")

@@ -116,6 +116,23 @@ CREATE TABLE IF NOT EXISTS fields (
     PRIMARY KEY (profile_pk, field_name)
 );
 
+CREATE TABLE IF NOT EXISTS field_revisions (  -- corrections made after collection, e.g. after an extractor fix
+    revision_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile_pk       INTEGER NOT NULL REFERENCES profiles(profile_pk),
+    dealer_id        TEXT NOT NULL,
+    google_profile_id TEXT NOT NULL,
+    field_name       TEXT NOT NULL,
+    old_status       TEXT NOT NULL,
+    new_status       TEXT NOT NULL,
+    old_support_json TEXT,
+    new_support_json TEXT,
+    reason           TEXT NOT NULL,
+    code_commit      TEXT,                      -- git commit of the extractor that produced the new reading
+    source_evidence  TEXT NOT NULL,             -- JSON list of the saved evidence folders re-read
+    new_evidence_dir TEXT,                      -- write-once folder holding the re-read result
+    revised_utc      TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS nav_pacing (       -- one shared schedule for Google navigations, across ALL workers
     id       INTEGER PRIMARY KEY CHECK (id = 1),
     next_ts  REAL NOT NULL                      -- unix time when the next Google navigation may start

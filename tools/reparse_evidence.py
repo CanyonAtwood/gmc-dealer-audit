@@ -108,3 +108,71 @@ if problems:
     print("\nPROBLEMS:", *problems, sep="\n  ")
 if not a.apply:
     print("\n(dry run: nothing written)")
+    sys.exit(0)
+if problems:
+    sys.exit("not applying: fix the problems above first")
+if any(r["old"] == "displayed" and not (r["same_status"] and r["same_value"]) for r in results):
+    sys.exit("not applying: a previously displayed value would change; investigate first")
+
+# ------------------------------------------------------------------------------------------------ apply
+import subprocess  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+from audit import db as DB, evidence as E  # noqa: E402
+
+commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+dirty = subprocess.run(["git", "status", "--porcelain", "audit/"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+if dirty:
+    sys.exit("not applying: audit/ has uncommitted changes, so the code version could not be recorded honestly")
+REASON = ("Extractor fix: Google's 'Add …' prompts rendered as role=button elements without aria-label, with a "
+          "leading icon glyph, or worded 'Add place's phone number' were not recognised, so the field was recorded "
+          "not_observed instead of explicitly_missing. Re-read from the saved Google page of the original attempt; "
+          "no new browsing.")
+stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+dbc = DB.connect(a.db)                                   # creates field_revisions if needed
+manifest = {}
+for line in (EV / E.MANIFEST).read_text(encoding="utf-8").splitlines():
+    if line.strip():
+        rec = json.loads(line)
+        manifest[rec["path"]] = rec["sha256"]
+
+by_profile = {}
+for r in changed:
+    by_profile.setdefault(r["pk"], []).append(r)
+for pk, rs in by_profile.items():
+    prof = next(p for p in profiles if p["profile_pk"] == pk)
+    src_dirs = sorted({d.strip() for r in rs for d in r["evidence"].split("+")})
+    w = E.EvidenceWriter(dbc, EV, prof["dealer_id"], prof["attempt_id"], 0)
+    w.dir = EV / str(prof["dealer_id"]) / f"reparse_{stamp}_commit_{commit}"
+    folder = w.dir / f"profile_{prof['profile_pk']}_{E._slug(prof['google_name'], 30)}"
+    folder.mkdir(parents=True, exist_ok=False)
+    reread = {r["field"]: r["new_field"] for r in rs}
+    f1 = w._write(folder, "extracted.json", json.dumps({"fields": reread}, indent=1, ensure_ascii=False).encode("utf-8"),
+                  "extracted", prof["google_profile_id"])
+    sources = {f"{d}/page.html": manifest.get(f"{d}/page.html") for d in src_dirs}
+    meta = {"dealer_id": prof["dealer_id"], "google_profile_id": prof["google_profile_id"], "label": "reparse",
+            "reason": REASON, "code_commit": commit, "collected_utc": E.utc_now(),
+            "re_read_from": sources, "changes": [{"field": r["field"], "old_status": r["old"], "new_status": r["new"]}
+                                                 for r in rs],
+            "files": {"extracted.json": f1["sha256"]}}
+    w._write(folder, "meta.json", json.dumps(meta, indent=1, ensure_ascii=False).encode("utf-8"), "meta",
+             prof["google_profile_id"])
+    rel = folder.relative_to(EV).as_posix()
+    with DB.locked(dbc):
+        for r in rs:
+            old = dbc.execute("SELECT * FROM fields WHERE profile_pk=? AND field_name=?", (pk, r["field"])).fetchone()
+            n = r["new_field"]
+            new_support = json.dumps({"support": n["supporting_text"], "note": n["note"]})
+            dbc.execute("UPDATE fields SET status=?, value=?, supporting_text=? WHERE profile_pk=? AND field_name=?",
+                        (n["status"], json.dumps(n["value"]) if n["value"] is not None else None, new_support,
+                         pk, r["field"]))
+            dbc.execute(
+                "INSERT INTO field_revisions (profile_pk, dealer_id, google_profile_id, field_name, old_status, "
+                "new_status, old_support_json, new_support_json, reason, code_commit, source_evidence, "
+                "new_evidence_dir, revised_utc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (pk, prof["dealer_id"], prof["google_profile_id"], r["field"], old["status"], n["status"],
+                 old["supporting_text"], new_support, REASON, commit, json.dumps(src_dirs), rel, DB.utc_now()))
+        ev_list = json.loads(prof["evidence_json"] or "[]") + [rel]
+        dbc.execute("UPDATE profiles SET evidence_json=? WHERE profile_pk=?", (json.dumps(ev_list), pk))
+    print(f"applied {len(rs)} correction(s) to {prof['google_name']} -> evidence {rel}")
+print(f"\nAPPLIED {len(changed)} correction(s) to {len(by_profile)} profile(s); code commit {commit}")

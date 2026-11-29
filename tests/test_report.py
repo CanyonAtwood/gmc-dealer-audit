@@ -8,7 +8,7 @@ from audit import db, report
 from tests.test_findings import add_dealer, add_profile, finish
 
 SHEETS = ["Summary", "Dealers", "Findings", "Profiles", "Fields", "Rejected candidates", "Route observations",
-          "Attempt history", "Evidence", "JSON"]
+          "Attempt history", "Evidence", "Revisions", "JSON"]
 
 
 def build(tmp_path, monkeypatch=None, chunk=None):
