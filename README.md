@@ -34,6 +34,7 @@ data/                   Dealer master list + raw source records + request log
 README.md               This file
 TIME_LOG.md             Actual time spent
 DECISIONS.md            Design decisions and rationale
+PLAN.md                 Step-by-step build plan (phases 0–8)
 ```
 
 ## Step 1 — Dealer master list
