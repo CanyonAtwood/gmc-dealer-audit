@@ -58,6 +58,9 @@ how it was verified, and any problems hit along the way. All times are CST.
 - ✅ `pytest`: 11 of 11 passed. That covers atomic claiming with 8 parallel workers, resume skipping
   finished jobs, lease expiry and reclaim, retry-then-give-up with full history, the QA role, and
   rejecting incomplete rows.
+- ✅ `python -m audit status` in the VS Code terminal shows 20 pending:
+
+  ![Step 3 status 20 pending](checkpoints/step3_status_20_pending.png)
 
 **Problem hit and resolved:** the first test run had 1 failure, in the lease-expiry test. The test
 expected an ordinary worker to pick up the reclaimed job straight away, but by design ordinary
