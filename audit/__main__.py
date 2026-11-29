@@ -29,8 +29,29 @@ def cmd_load(args):
 
 
 def cmd_login(args):
-    from .browser import interactive_login
-    ok = interactive_login()
+    """Open ORDINARY Chrome (not automated) on the master profile so a person can sign in."""
+    import subprocess
+    from .browser import MASTER_PROFILE
+    MASTER_PROFILE.mkdir(parents=True, exist_ok=True)
+    chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    print("  Opening ordinary Chrome on the master profile. Sign in to Google, then close ALL")
+    print("  of that Chrome's windows. (Automation is not attached, so Google allows the sign-in.)")
+    subprocess.run([chrome, f"--user-data-dir={MASTER_PROFILE}", "https://accounts.google.com"])
+    print("  Chrome closed. Now run:  python -m audit check-session")
+
+
+def cmd_check_session(args):
+    """Open the tool's own (automated) Chrome on a worker copy and confirm full Maps view."""
+    import json
+    from playwright.sync_api import sync_playwright
+    from .browser import check_session, open_worker_context
+    with sync_playwright() as p:
+        ctx = open_worker_context(p, "check")
+        r = check_session(ctx)
+        ctx.close()
+    print(json.dumps({k: v for k, v in r.items() if k != "command_line"}, indent=2))
+    ok = r["signed_in"] and not r["limited_view"] and r["extensions_disabled"]
+    print("SESSION OK" if ok else "SESSION NOT READY")
     return 0 if ok else 1
 
 
@@ -44,7 +65,8 @@ def cmd_status(args):
     print(f"  database    : {args.db}  exists={Path(args.db).exists()}")
     print(f"  evidence    : {config.EVIDENCE_DIR}")
     print(f"  reports     : {config.REPORTS_DIR}")
-    print(f"  google login: {'saved' if config.AUTH_STATE.exists() else 'NOT saved (run: python -m audit login)'}")
+    from .browser import master_ready
+    print(f"  google login: {'master profile ready' if master_ready() else 'NOT ready (run: python -m audit login)'}")
     if not Path(args.db).exists():
         print("  (no database yet: run `python -m audit load` first)")
         return
@@ -80,8 +102,11 @@ def build_parser():
     s.add_argument("--csv", default=str(config.DEALERS_CSV), help="dealer list CSV")
     s.set_defaults(func=cmd_load)
 
-    s = sub.add_parser("login", help="sign in to Google once in a visible browser (unlocks full Maps view)")
+    s = sub.add_parser("login", help="open ordinary Chrome to sign in to Google once (unlocks full Maps view)")
     s.set_defaults(func=cmd_login)
+
+    s = sub.add_parser("check-session", help="confirm the tool's Chrome is signed in with full Maps view")
+    s.set_defaults(func=cmd_check_session)
 
     s = sub.add_parser("run", help="collect Google profiles with visible browsers")
     s.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS, help="parallel browsers")

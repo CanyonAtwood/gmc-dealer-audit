@@ -83,7 +83,7 @@ than guesses.
 | 6 | Google Maps never reaches network-idle (`networkidle` timed out after 20 s). | Waits target specific elements or URLs, never network idle. |
 | 7 | **Signed-out "limited view":** Maps shows "You're seeing a limited view of Google Maps", and clicking "See more hours" does nothing. Only today's status ("Closed · Opens 9 AM Mon") is shown, not the full week. | The full weekly hours can't be observed while signed out. See D7 for how this is resolved. |
 
-## D7 — Google sign-in rejected in the automated browser (OPEN, 2026-11-28, 9:09 PM CST)
+## D7 — Google sign-in rejected in the automated browser (RESOLVED, see D8)
 
 **What happened:** `python -m audit login` opened installed Chrome through Playwright (`channel="chrome"`).
 After the account was entered, Google redirected to `accounts.google.com/v3/signin/rejected`:
@@ -104,3 +104,21 @@ what Google rejected.
 **Resolution plan:** see `docs/PROGRESS.md` → "Open issue: Google sign-in". Constraint: we won't use
 "stealth" tricks that hide automation from Google. A person signs in by hand in an ordinary browser,
 and the tool reuses that session.
+
+## D8 — Resolution: sign in by hand once, workers reuse a copy of that profile (2026-11-28)
+
+- `python -m audit login` opens **ordinary Chrome** (no automation attached) on
+  `state/browser_profiles/google_master`. A person signs in and closes Chrome. Google accepts this.
+- Each worker gets a **fresh copy** of that master profile (`worker_<id>`) and drives it with
+  Playwright. One Chrome profile can't be opened by two browsers at once, so the copies are what
+  make parallel workers possible.
+- `python -m audit check-session` reads the tool browser's real launch flags from `chrome://version`
+  and checks Maps. Result: **signed in, full view, `--disable-extensions` confirmed.** Personal
+  extensions stay installed in the profile but never run during collection.
+- No "stealth" or fingerprint tricks are used. Automation flags (`--remote-debugging-pipe`,
+  `--no-sandbox`) remain visible and are recorded.
+- The hours row doesn't always open on the first click, so the tool alternates click and Enter, up
+  to 4 tries, and records how many tries it took.
+- Weekly hours hook: `button[data-value][jsaction*="openhours"]` holds e.g. `"Monday, 9 AM–8 PM"`.
+  Department sections in the hours pane carry `aria-label="Show open hours for the week"`.
+- Profiles and logins live in `state/`, which is gitignored and never pushed.

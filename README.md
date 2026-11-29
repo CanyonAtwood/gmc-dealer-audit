@@ -54,3 +54,15 @@ Pulls every GMC dealer from the endpoint behind `gmc.com/locate-gmc-dealer`, wri
 
 The 20 audit dealers will be selected from this list and frozen in a separate file before any
 Google collection begins.
+
+## Google sign-in (one time, by hand)
+
+Signed-out Google Maps shows a "limited view" that hides the weekly hours, and Google refuses to
+sign in an automated browser. So:
+
+```bash
+python -m audit login          # opens ORDINARY Chrome: sign in, then close all its windows
+python -m audit check-session  # tool's Chrome on a profile copy: must print SESSION OK
+```
+
+The login stays in `state/` (gitignored). See DECISIONS.md D7–D8.

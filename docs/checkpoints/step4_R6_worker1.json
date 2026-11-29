@@ -1,0 +1,22 @@
+{
+ "worker": "w1",
+ "query": "Covert Buick GMC Austin TX",
+ "url": "https://www.google.com/maps/place/Covert+Buick+GMC/@30.4214728,-97.7485485,17z/data=!4m7!3m6!1s0x8644ccf12647257b:0x240e",
+ "limited_view": false,
+ "opened_with_attempts": 3,
+ "main_week": [
+  "Saturday, 9 AM–7 PM",
+  "Sunday, Closed",
+  "Monday, 9 AM–8 PM",
+  "Tuesday, 9 AM–8 PM",
+  "Wednesday, 9 AM–8 PM",
+  "Thursday, 9 AM–8 PM",
+  "Friday, 9 AM–8 PM"
+ ],
+ "department_sections": [
+  "\nCovert Buick GMC",
+  "\nCovert Buick GMC of Austin Auto Parts",
+  "\nCovert Buick GMC of Austin Service Center"
+ ],
+ "seconds": 16.3
+}

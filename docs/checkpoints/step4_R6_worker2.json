@@ -1,0 +1,24 @@
+{
+ "worker": "w2",
+ "query": "Patriot Buick GMC Killeen TX",
+ "url": "https://www.google.com/maps/place/Ancira+Patriot+Buick+GMC/@31.0780629,-97.6962705,17z/data=!4m7!3m6!1s0x86454981ecc21c5",
+ "limited_view": false,
+ "opened_with_attempts": 3,
+ "main_week": [
+  "Saturday, 9 AM–3 PM",
+  "Sunday, Closed",
+  "Monday, 9 AM–7 PM",
+  "Tuesday, 9 AM–7 PM",
+  "Wednesday, 9 AM–7 PM",
+  "Thursday, 9 AM–7 PM",
+  "Friday, 9 AM–7 PM"
+ ],
+ "department_sections": [
+  "\nAncira Patriot Buick GMC",
+  "\nParts Center - Patriot Buick GMC",
+  "\nPatriot Collision Center",
+  "\nPatriot Quick Lube",
+  "\nPatriot Service Department"
+ ],
+ "seconds": 15.0
+}

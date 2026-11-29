@@ -1,13 +1,18 @@
 """
-Browser launching in one place, so login, workers and probes all behave the same way.
+Browser launching in one place, so workers, checks and probes all behave the same way.
 
+Why it works like this (see DECISIONS.md D6-D8):
 * Always visible (headless=False), as the challenge requires.
-* Uses the installed Google Chrome when present (channel="chrome"). Google's sign-in page often
-  refuses Playwright's bundled Chromium, and real Chrome renders Maps the same way a person sees it.
-* The Google login is saved once by `python -m audit login` to state/google_auth.json and loaded into
-  each worker's own context. Workers never share one browser profile, so they can run in parallel.
+* Google refuses to sign in a browser that automation is driving. So a person signs in ONCE, by
+  hand, in ordinary Chrome using the profile folder state/browser_profiles/google_master.
+* The tool never opens that master profile itself. Each worker gets its OWN COPY
+  (state/browser_profiles/worker_<id>), because one Chrome profile can't be opened by two
+  browsers at once. That's what makes parallel workers possible.
+* Extensions are disabled on every run (Playwright passes --disable-extensions). check_session()
+  proves it by reading the real command line from chrome://version, so it's on record.
 """
 import re
+import shutil
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -15,21 +20,41 @@ from . import config
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 VIEWPORT = {"width": 1366, "height": 900}
+PROFILES_DIR = config.STATE_DIR / "browser_profiles"
+MASTER_PROFILE = PROFILES_DIR / "google_master"
+
+# Big caches that aren't needed in a worker copy (skipping them keeps copies fast and small).
+_SKIP = shutil.ignore_patterns("Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
+                               "GraphiteDawnCache", "DawnCache", "Service Worker", "Crashpad",
+                               "component_crx_cache", "OptimizationHints", "Safe Browsing",
+                               "SingletonLock", "SingletonCookie", "SingletonSocket", "lockfile",
+                               "Extensions")
 
 
-def launch(p):
-    """Start a visible browser: installed Chrome if possible, otherwise bundled Chromium."""
-    try:
-        return p.chromium.launch(channel="chrome", headless=False)
-    except Exception:
-        return p.chromium.launch(headless=False)
+def master_ready() -> bool:
+    return (MASTER_PROFILE / "Local State").exists() and (MASTER_PROFILE / "Default").exists()
 
 
-def new_context(browser, use_login=True):
-    kwargs = {"locale": "en-US", "viewport": VIEWPORT, "timezone_id": "America/Chicago"}
-    if use_login and config.AUTH_STATE.exists():
-        kwargs["storage_state"] = str(config.AUTH_STATE)
-    return browser.new_context(**kwargs)
+def prepare_worker_profile(worker_id: str, refresh: bool = True) -> Path:
+    """Fresh copy of the signed-in master profile for this worker."""
+    if not master_ready():
+        raise RuntimeError(
+            "No signed-in master profile. Sign in once by hand, see README 'Google sign-in'.")
+    dest = PROFILES_DIR / f"worker_{worker_id}"
+    if dest.exists() and refresh:
+        shutil.rmtree(dest, ignore_errors=True)
+    if not dest.exists():
+        shutil.copytree(MASTER_PROFILE, dest, ignore=_SKIP)
+    return dest
+
+
+def open_worker_context(p, worker_id: str, refresh_profile: bool = True):
+    """Visible installed Chrome on this worker's own profile copy. Returns a persistent context."""
+    profile = prepare_worker_profile(worker_id, refresh_profile)
+    return p.chromium.launch_persistent_context(
+        str(profile), channel="chrome", headless=False, locale="en-US",
+        viewport=VIEWPORT, timezone_id="America/Chicago",
+        args=["--disable-extensions"])           # explicit, on top of Playwright's default
 
 
 def maps_search_url(query: str) -> str:
@@ -43,35 +68,28 @@ def is_limited_view(page) -> bool:
         return False
 
 
-def interactive_login():
-    """Open a visible Chrome window, let the user sign in, then save the session for the workers."""
-    from playwright.sync_api import sync_playwright
-
-    config.STATE_DIR.mkdir(parents=True, exist_ok=True)
-    profile = config.STATE_DIR / "browser_profiles" / "login"
-    with sync_playwright() as p:
-        try:
-            ctx = p.chromium.launch_persistent_context(str(profile), channel="chrome", headless=False,
-                                                       locale="en-US", viewport=VIEWPORT)
-        except Exception:
-            ctx = p.chromium.launch_persistent_context(str(profile), headless=False,
-                                                       locale="en-US", viewport=VIEWPORT)
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto("https://accounts.google.com/ServiceLogin?hl=en&continue=https://www.google.com/maps?hl=en")
-        print("\n  A Chrome window is open. Sign in to Google there.")
-        print("  (A secondary Google account is recommended.)")
-        input("  When Google Maps shows you as signed in, come back here and press Enter... ")
-
-        # check the full view is unlocked on a known place before saving
-        page.goto(maps_search_url("Covert Buick GMC Austin TX"))
-        try:
-            page.wait_for_url(re.compile(r"/maps/place/"), timeout=20000)
-            page.wait_for_timeout(2500)
-        except Exception:
-            pass
-        limited = is_limited_view(page)
-        ctx.storage_state(path=str(config.AUTH_STATE))
-        ctx.close()
-    print(f"  saved login -> {config.AUTH_STATE}")
-    print("  full Maps view:", "NO (still limited, try signing in again)" if limited else "YES")
-    return not limited
+def check_session(ctx) -> dict:
+    """Record the browser's real launch flags and whether Maps gives the full (signed-in) view."""
+    page = ctx.new_page()
+    page.goto("chrome://version")
+    cmdline = page.locator("#command_line").inner_text()
+    version = page.locator("#version").inner_text() if page.locator("#version").count() else ""
+    page.goto(maps_search_url("Covert Buick GMC Austin TX"))
+    try:
+        page.wait_for_url(re.compile(r"/maps/place/"), timeout=20000)
+        page.wait_for_selector("h1", timeout=10000)
+        page.wait_for_timeout(2000)
+    except Exception:
+        pass
+    signed_in = page.locator('a[aria-label^="Google Account"]').count() > 0
+    limited = is_limited_view(page)
+    page.close()
+    return {
+        "chrome_version": version.strip(),
+        "extensions_disabled": "--disable-extensions" in cmdline,
+        "automation_flags": [f for f in ("--enable-automation", "--remote-debugging-pipe",
+                                         "--no-sandbox") if f in cmdline],
+        "signed_in": signed_in,
+        "limited_view": limited,
+        "command_line": cmdline,
+    }

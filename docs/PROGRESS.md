@@ -10,7 +10,7 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 1 — Lock 20-dealer list | ✅ | 8:44 PM | Step 1: locked audit dealer list |
 | 2 — Skeleton + command-line tool | ✅ | 8:56 PM | Step 2: project skeleton and command-line tool |
 | 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
-| 4 — One browser, one dealer | 🔧 in progress, blocked by Google sign-in (see open issue) | | |
+| 4 — One browser, one dealer | 🔧 in progress (sign-in issue resolved) | | |
 
 ---
 
@@ -73,7 +73,7 @@ Probe findings are in DECISIONS.md D6: the Search reCAPTCHA arrives with HTTP 20
 place IDs are in the URL, the selectors are stable, and Maps shows a signed-out "limited view" that
 hides the weekly hours.
 
-### ⚠️ Open issue: Google sign-in rejected (9:09 PM CST)
+### ✅ Resolved issue: Google sign-in rejected (9:09 PM CST)
 
 Signing in through the tool's browser failed with *"Couldn't sign you in. This browser or app may not
 be secure."* Google blocks sign-in on automation-controlled browsers. Details are in DECISIONS.md D7.
@@ -100,3 +100,20 @@ be secure."* Google blocks sign-in on automation-controlled browsers. Details ar
 - ✅ **R3:** signed-in Maps shows the full week for Covert Buick GMC, with no limited-view notice. The hours panel also lists **department entries**: "Covert Buick GMC of Austin Auto Parts" and "Covert Buick GMC of Austin Service Center".
 
   ![Signed-in full hours](checkpoints/step4_R3_signed_in_full_hours.png)
+- ✅ **R4:** master Chrome closed.
+- ✅ **R5:** `python -m audit check-session` → signed in, `limited_view: false`, `extensions_disabled: true`
+  (read from `chrome://version`). The tool's own browser read the full week for Covert Buick GMC.
+- ✅ **R6:** **2 workers ran in parallel**, each on its own profile copy:
+
+  | Worker | Dealer | Full week | Department sections |
+  |---|---|---|---|
+  | w1 | Covert Buick GMC (Austin) | ✅ 7 days | Auto Parts, Service Center |
+  | w2 | Patriot Buick GMC (Killeen) | ✅ 7 days | Parts Center, Collision Center, Quick Lube, Service Department |
+
+  Early finding: Google shows the Killeen store as **"Ancira Patriot Buick GMC"**, while GMC's list
+  says "Patriot Buick GMC". The audit will flag name differences like this.
+- R7 and R8 fallbacks were **not needed**.
+
+**Problems hit and resolved during R5:** the hours row sometimes ignores the first click, which
+looked like the panel "not opening". The tool now alternates click and Enter, up to 4 tries, and
+records how many it took (it took 3 in both R6 runs).
