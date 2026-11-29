@@ -488,3 +488,20 @@ text contained "Add missing information … **Add hours**", but the tool had rec
 Open items for session 2 (details in TIME_LOG.md): (1) the 'Add …' prompt fix doesn't work in **live** runs (Coggin
 Parts phone came out `not_observed` in the F6 attempt); (2) F6, Ctrl+C from the VS Code terminal; (3) optional sweep-name
 tweak. The delivered report/release (v1.1) is unaffected by (1): its corrections were made from saved evidence.
+
+## Session 2
+
+### ✅ Item 1: 'Add …' prompt fix now works in live runs
+
+- **Cause confirmed live** (`tools/probe_add_prompts.py`): in the real browser the prompt's text is
+  `"\ue0b0\nAdd place's phone number"`. Google's CSS puts the icon **on its own line**, and the detector read only the
+  first line (just the icon), so it found nothing (`{}`) on both Coggin Parts and Buick at RICK BOKMAN. Offline the
+  stylesheets don't load and the icon sits on the same line, which is why the session-1 fix passed offline but not live.
+- **Fix:** read the element's whole text with line breaks folded to spaces, then strip the leading icon. Applied to
+  both the general scan and the `suggestHoursEdit` hook.
+- **Test added** that copies the live layout (icon in its own block). 66/66 tests pass.
+- **Proven live:** probe → `{'phone': "Add place's phone number"}` and `{'hours': 'Add hours'}`; a full live run of
+  Coggin Buick-GMC → Parts Department `phone=expl` with proof "Add place's phone number"; all other fields on its 4
+  profiles still `displayed`.
+- **Delivered data unchanged:** saved-page dry run on the real run → 356/356 identical, **0 differences** (the v1.1
+  report already had these corrections).

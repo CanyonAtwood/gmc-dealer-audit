@@ -147,3 +147,15 @@ def test_add_prompt_wordings_seen_on_real_pages():
     for not_a_prompt in ("Add a label", "Add photos & videos", "Add a photo", "Add missing information",
                          "Suggest an edit", "Phone: (512) 518-6718"):
         assert not any(r.search(not_a_prompt) for r in rx.values()), not_a_prompt
+
+
+def test_add_prompt_with_icon_on_its_own_line_like_the_live_page(offline):
+    # Live Google: innerText is "\ue0b0\nAdd place's phone number" (icon on its own line under Google's CSS).
+    offline.set_content("""<div role="main"><h1>Parts Dept</h1>
+        <div role="button" jsaction="pane.x.suggestPhone"><div style="display:block"><span>\ue0b0</span></div>
+             <div style="display:block"><span>Add place's phone number</span></div></div>
+        <div role="button" jsaction="pane.x.suggestHoursEdit"><div style="display:block">\ue8b5</div>
+             <div style="display:block">Add hours</div></div>
+        <div role="button"><div style="display:block">\ue892</div><div style="display:block">Add a label</div></div></div>""")
+    found = extract._add_prompts(offline)
+    assert found == {"phone": "Add place's phone number", "hours": "Add hours"}

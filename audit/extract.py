@@ -71,9 +71,11 @@ def _add_prompts(page) -> dict:
     labels = page.locator(
         "[role='main'] [aria-label], [role='main'] button, [role='main'] [role='button']"
     ).evaluate_all(
-        # visible text can start with an icon glyph (e.g. U+E8B5 before 'Add hours'): strip non-letters first
-        "els => els.map(e => (e.getAttribute('aria-label') || e.innerText || '').trim().split('\\n')[0]"
-        ".replace(/^[^A-Za-z0-9]+/, '').trim()).filter(t => t && t.length < 60)")
+        # The text starts with an icon glyph (e.g. U+E0B0 before "Add place's phone number"). In the LIVE page
+        # Google's CSS puts that icon on its own line ("\nAdd …"); offline it's on the same line.
+        # So use the whole text with line breaks folded to spaces, then strip the leading non-letters.
+        "els => els.map(e => (e.getAttribute('aria-label') || e.textContent || e.innerText || '')"
+        ".replace(/\\s+/g, ' ').trim().replace(/^[^A-Za-z0-9]+/, '').trim()).filter(t => t && t.length < 60)")
     for text in labels:
         for field, rx in ADD_PROMPTS.items():
             if field not in found and rx.search(text):
@@ -81,7 +83,7 @@ def _add_prompts(page) -> dict:
     if "hours" not in found:
         hook = page.locator("[role='main'] [jsaction*='suggestHoursEdit']").first
         if hook.count():
-            text = re.sub(r"^[^A-Za-z0-9]+", "", (hook.inner_text() or "").strip().split("\n")[0]).strip()
+            text = re.sub(r"^[^A-Za-z0-9]+", "", " ".join((hook.text_content() or "").split())).strip()
             if ADD_PROMPTS["hours"].search(text):
                 found["hours"] = text
     return found
