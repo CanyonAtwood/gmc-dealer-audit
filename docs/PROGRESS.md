@@ -92,3 +92,11 @@ be secure."* Google blocks sign-in on automation-controlled browsers. Details ar
 | R6 | Parallel workers: each worker gets its **own copy** of the signed-in profile (a Chrome profile can't be opened by two browsers at once). | 2 workers both open Maps in full view at the same time. |
 | R7 | **Fallback A:** if R5 still gets limited view, connect Playwright to an ordinary Chrome window that you start yourself (CDP connect on a custom profile folder). | Full view through the connected browser. |
 | R8 | **Fallback B:** if Google still blocks it, stay signed out and record hours as `not_observed` with the reason `limited_view`, saving today's open/closed status as partial evidence. Document it as a known limitation. | The report clearly shows that hours were not observed and why. |
+
+**Resolution progress**
+- ✅ **R1:** removed the failed profile. Stray Chrome and `login` processes from the project folder were stopped first, because they were locking the files.
+- ✅ **R2:** ordinary Chrome (not automated) with the profile `state/browser_profiles/google_master`: Google sign-in succeeded.
+- ✅ **R2b:** signing in turned on Chrome Sync, which copied the user's extensions into the profile (MetaMask opened its welcome page). Extension sync was turned off and MetaMask removed. The remaining extensions stay installed but are **disabled whenever the tool runs** (Playwright passes `--disable-extensions`); R5 will verify and record this.
+- ✅ **R3:** signed-in Maps shows the full week for Covert Buick GMC, with no limited-view notice. The hours panel also lists **department entries**: "Covert Buick GMC of Austin Auto Parts" and "Covert Buick GMC of Austin Service Center".
+
+  ![Signed-in full hours](checkpoints/step4_R3_signed_in_full_hours.png)
