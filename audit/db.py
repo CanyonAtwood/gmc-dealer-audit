@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     business_status   TEXT,                     -- operational_or_not_stated / permanently_closed / temporarily_closed
     website_check_json TEXT,                    -- redirect chain + final destination of the listed website
     extraction_json   TEXT,                     -- layout_suspect flag, hours-pane sections
+    evidence_json     TEXT,                     -- evidence folders for this profile (overview, fields, website)
     source_url        TEXT,
     collected_utc     TEXT,
     UNIQUE (dealer_id, google_profile_id)
@@ -101,7 +102,8 @@ CREATE TABLE IF NOT EXISTS observations (     -- what each discovery route actua
     outcome         TEXT NOT NULL,              -- ok / challenge_page / consent_interstitial / timeout / no_results / no_business_panel / error
     detail          TEXT,
     candidates_json TEXT,
-    observed_utc    TEXT NOT NULL
+    observed_utc    TEXT NOT NULL,
+    evidence_dir    TEXT                        -- folder (under the evidence root) holding the page + screenshot
 );
 
 CREATE TABLE IF NOT EXISTS fields (
@@ -159,9 +161,12 @@ def _migrate(con):
             raise RuntimeError("profiles table has old shape and data; migrate manually")
     # Step 5 added columns: add them to existing databases without losing rows
     cols = [r[1] for r in con.execute("PRAGMA table_info(profiles)")]
-    for col in ("business_status", "website_check_json", "extraction_json"):
+    for col in ("business_status", "website_check_json", "extraction_json", "evidence_json"):
         if cols and col not in cols:
             con.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT")
+    ocols = [r[1] for r in con.execute("PRAGMA table_info(observations)")]
+    if ocols and "evidence_dir" not in ocols:
+        con.execute("ALTER TABLE observations ADD COLUMN evidence_dir TEXT")
 
 
 @contextmanager
@@ -309,10 +314,11 @@ def add_observation(con, dealer_id, attempt_id, obs):
     with locked(con):
         con.execute(
             "INSERT INTO observations (dealer_id, attempt_id, route, query, url, http_status, outcome, "
-            "detail, candidates_json, observed_utc) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "detail, candidates_json, observed_utc, evidence_dir) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (dealer_id, attempt_id, obs["route"], obs.get("query"), obs.get("url"), obs.get("http_status"),
              obs["outcome"], json.dumps(obs.get("detail")) if obs.get("detail") is not None else None,
-             json.dumps(obs.get("candidates", [])), obs.get("observed_utc") or utc_now()))
+             json.dumps(obs.get("candidates", [])), obs.get("observed_utc") or utc_now(),
+             obs.get("evidence_dir")))
 
 
 def upsert_profile(con, dealer_id, attempt_id, p):
@@ -320,17 +326,18 @@ def upsert_profile(con, dealer_id, attempt_id, p):
     with locked(con):
         con.execute(
             "INSERT INTO profiles (dealer_id, google_profile_id, attempt_id, belongs, role, discovery_route, "
-            "google_name, google_address, google_category, ids_json, attribution_json, source_url, collected_utc) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) "
+            "google_name, google_address, google_category, ids_json, attribution_json, source_url, collected_utc, "
+            "evidence_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
             "ON CONFLICT(dealer_id, google_profile_id) DO UPDATE SET attempt_id=excluded.attempt_id, "
             "belongs=excluded.belongs, role=excluded.role, discovery_route=excluded.discovery_route, "
             "google_name=excluded.google_name, google_address=excluded.google_address, "
             "google_category=excluded.google_category, ids_json=excluded.ids_json, "
             "attribution_json=excluded.attribution_json, source_url=excluded.source_url, "
-            "collected_utc=excluded.collected_utc",
+            "collected_utc=excluded.collected_utc, evidence_json=excluded.evidence_json",
             (dealer_id, p["google_profile_id"], attempt_id, int(p["belongs"]), p.get("role"), p.get("route"),
              p.get("name"), p.get("address"), p.get("category"), json.dumps(p.get("ids", {})),
-             json.dumps(p.get("attribution", {})), p.get("url"), utc_now()))
+             json.dumps(p.get("attribution", {})), p.get("url"), utc_now(),
+             json.dumps(p.get("evidence", []))))
 
 
 def save_extraction(con, dealer_id, google_profile_id, ext, website_check):

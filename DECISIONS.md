@@ -140,3 +140,18 @@ and the tool reuses that session.
   street-number + auto-category match within 5 mi also counts.
 - **Privacy redaction:** signed-in pages carry the account's email, name and avatar URL. These are
   blanked out before saving and hashing, with counts recorded. Business content is untouched.
+
+## D10 — Evidence store design (Step 6, 2026-11-28)
+
+- **Folder per capture**, grouped by dealer and attempt, so the attempt history is visible on disk.
+- **Write-once** through exclusive file creation. A retry gets a new attempt folder; nothing is
+  ever overwritten.
+- **Two independent hash records:** the database `evidence_files` table and `manifest.jsonl` in the
+  evidence root. The manifest travels with the folder, so a copy handed to someone else can be
+  verified without the database. On the main folder `verify` also checks that the two records agree.
+- **Rejected candidates and failures are saved too.** A finding that something is not the dealer's
+  profile, or that a page was blocked, needs proof as much as a positive finding does.
+- **Redaction happens before hashing.** The hash covers exactly what is stored. meta.json records
+  how many account-identity replacements were made.
+- Evidence for each database lives next to it (`./evidence` for the main run, `<db>_evidence`
+  otherwise), so test runs never mix with the real audit.

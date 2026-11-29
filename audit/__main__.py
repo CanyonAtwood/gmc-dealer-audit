@@ -55,11 +55,23 @@ def cmd_check_session(args):
     return 0 if ok else 1
 
 
+def evidence_root(args) -> Path:
+    """Default evidence folder: ./evidence for the main database, <db>_evidence next to any other db."""
+    if args.evidence:
+        return Path(args.evidence)
+    if Path(args.db).resolve() == Path(config.DB_PATH).resolve():
+        return config.EVIDENCE_DIR
+    return Path(args.db).with_name(Path(args.db).stem + "_evidence")
+
+
 def cmd_run(args):
     from .worker import run_worker
     if args.workers > 1:
         print(f"[run] parallel workers arrive in Step 7; running 1 worker for now")
-    n = run_worker(args.db, worker_id="w1", only_dealer=args.dealer, limit=args.limit)
+    root = evidence_root(args)
+    root.mkdir(parents=True, exist_ok=True)
+    print(f"[run] evidence -> {root}")
+    n = run_worker(args.db, root, worker_id="w1", only_dealer=args.dealer, limit=args.limit)
     print(f"[run] processed {n} job(s)")
     con = db.connect(args.db)
     print(f"[run] jobs now: {db.status_counts(con)}")
@@ -90,7 +102,28 @@ def cmd_status(args):
 
 
 def cmd_verify(args):
-    print(f"[verify] would re-hash evidence under {args.path}  (built in Step 6)")
+    from . import evidence
+    root = Path(args.path) if args.path else evidence_root(args)
+    main_root = evidence_root(args).resolve()
+    con = db.connect(args.db) if (root.resolve() == main_root and Path(args.db).exists()) else None
+    r = evidence.verify(root, con)
+    if r.get("error"):
+        print(f"[verify] {r['error']}")
+        return 1
+    print(f"[verify] {r['root']}")
+    print(f"  files listed in manifest : {r['files_listed']}")
+    print(f"  OK (hash matches)        : {r['ok']}")
+    for m in r["modified"]:
+        print(f"  MODIFIED : {m['path']}\n             expected {m['expected']}\n             actual   {m['actual']}")
+    for m in r["missing"]:
+        print(f"  MISSING  : {m}")
+    for m in r["unlisted"]:
+        print(f"  UNLISTED : {m}")
+    for m in r["db_mismatch"]:
+        print(f"  DB MISMATCH: {m['path']} ({m['problem']})")
+    print(f"  cross-checked with database: {'yes' if con else 'no (folder is not this database' + chr(39) + 's evidence root)'}")
+    print("  RESULT: " + ("PASS - all evidence intact" if r["passed"] else "FAIL - integrity problems found"))
+    return 0 if r["passed"] else 1
 
 
 def cmd_report(args):
@@ -102,6 +135,7 @@ def build_parser():
                                 description="Audit Google Business Profiles for GMC dealers.")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--db", default=str(config.DB_PATH), help="job database path")
+    p.add_argument("--evidence", default=None, help="evidence root (default: ./evidence, or <db>_evidence for other dbs)")
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("load", help="load dealers from CSV into the job database")
@@ -127,7 +161,7 @@ def build_parser():
     s.set_defaults(func=cmd_status)
 
     s = sub.add_parser("verify", help="re-check SHA-256 of every evidence file")
-    s.add_argument("--path", default=str(config.EVIDENCE_DIR), help="evidence folder to check")
+    s.add_argument("--path", default=None, help="evidence folder to check (default: this database's evidence root)")
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("report", help="build the Excel workbook")

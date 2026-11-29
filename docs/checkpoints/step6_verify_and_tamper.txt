@@ -1,0 +1,22 @@
+# Checkpoint 6 - evidence integrity demo (2026-11-29T04:15:24Z)
+
+$ python -m audit --db state/checkpoint6.db verify
+[verify] state\checkpoint6_evidence
+  files listed in manifest : 124
+  OK (hash matches)        : 124
+  cross-checked with database: yes
+  RESULT: PASS - all evidence intact
+
+# test copy: cp -r state/checkpoint6_evidence state/evidence_tamper_copy
+# changed "GMC dealer" -> "GMC Dealer" in 118653/attempt_01_id1/09_profile_Covert_Buick_GMC_fields/extracted.json
+
+$ python -m audit --db state/checkpoint6.db verify --path state/evidence_tamper_copy
+[verify] state\evidence_tamper_copy
+  files listed in manifest : 124
+  OK (hash matches)        : 123
+  MODIFIED : 118653/attempt_01_id1/09_profile_Covert_Buick_GMC_fields/extracted.json
+             expected c4f1270672cc9f7aada9874abc8a11f7d8d79584460b9cd8a7aa652a56ce1723
+             actual   34a7cc6ea287751828346e3942169d6072a72220adc51bfef0e404f7ba1449bd
+  cross-checked with database: no (folder is not this database's evidence root)
+  RESULT: FAIL - integrity problems found
+(exit code 1)

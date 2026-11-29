@@ -20,7 +20,7 @@ from playwright.sync_api import Error as PWError
 from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
 
-from . import db, extract, google, match
+from . import db, evidence, extract, google, match
 from .browser import open_worker_context
 
 FAIL_OUTCOMES = {"challenge_page", "consent_interstitial", "timeout", "error"}
@@ -37,7 +37,7 @@ def _dealer_info(dealer_row: dict) -> dict:
             "city": dealer_row["city"], "state": dealer_row["state"], "zip": dealer_row["zip"]}
 
 
-def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=print):
+def discover(page, con, dealer_row, attempt_id, writer, heartbeat=lambda: None, log=print):
     d = _dealer_info(dealer_row)
     did = dealer_row["dealer_id"]
     name_q = f"{d['dealer_name']} {d['city']} {d['state']}"
@@ -45,6 +45,9 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
     results = {"profiles": [], "observations": []}
 
     def record(obs):
+        # proof first: the page as it is right now (results list, profile, or challenge page)
+        ev = writer.capture(page, obs["route"], meta={"observation": obs})
+        obs["evidence_dir"] = ev["dir"]
         db.add_observation(con, did, attempt_id, obs)
         results["observations"].append(obs)
         log(f"    [{obs['route']}] {obs['outcome']}  {len(obs.get('candidates', []))} candidate(s)  {obs.get('query') or ''}")
@@ -70,14 +73,18 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
             key = google.profile_key(place["ids"]) or key
             seen.add(key)
             verdict = match.assess(d, place)
+            label = ("profile_" if verdict["belongs"] else "candidate_") + (place["name"] or key)[:26]
+            ev = writer.capture(page, label + ("_overview" if verdict["belongs"] else ""),
+                                meta={"place": place, "attribution": verdict, "route": route}, profile_id=key)
             prof = {**place, "google_profile_id": key, "route": route, "belongs": verdict["belongs"],
-                    "role": verdict["role"], "attribution": verdict}
+                    "role": verdict["role"], "attribution": verdict, "evidence": [ev["dir"]]}
             db.upsert_profile(con, did, attempt_id, prof)
             results["profiles"].append(prof)
             mark = "BELONGS" if verdict["belongs"] else "rejected"
             log(f"      {mark:<8} {verdict['role'] or '':<10} {place['name']}  ({key})  {'; '.join(verdict['reasons'][:2])}")
             if verdict["belongs"]:
-                collect_fields(page, con, did, attempt_id, prof, d, record)
+                collect_fields(page, con, did, attempt_id, prof, d, record, writer)
+                db.upsert_profile(con, did, attempt_id, prof)          # now with all evidence folders
 
     # 1-2: name routes
     obs = record(google.google_search(page, name_q))
@@ -135,13 +142,20 @@ def discover(page, con, dealer_row, attempt_id, heartbeat=lambda: None, log=prin
     return results
 
 
-def collect_fields(page, con, did, attempt_id, prof, dealer, record):
-    """Step 5: read the 6 fields on the open profile, then check the listed website."""
+def collect_fields(page, con, did, attempt_id, prof, dealer, record, writer):
+    """Step 5: read the 6 fields on the open profile, then check the listed website.
+    Step 6: the page after extraction (hours pane open) + extracted.json are saved as evidence."""
+    key = prof["google_profile_id"]
     ext = extract.extract_profile(page)
     prof["hours_sections"] = ext["hours_sections"]
+    ev = writer.capture(page, f"profile_{(prof['name'] or key)[:26]}_fields", extracted=ext, profile_id=key,
+                        meta={"note": "page state after reading fields (hours pane open if hours exist)"})
+    prof["evidence"].append(ev["dir"])
     site = ext["fields"]["website"]
     href = site["value"]["href"] if site["status"] == "displayed" else None
-    wc = extract.check_website(page.context, href, dealer.get("website"))
+    wc = extract.check_website(page.context, href, dealer.get("website"), writer=writer, profile_id=key)
+    if wc.get("evidence_dir"):
+        prof["evidence"].append(wc["evidence_dir"])
     db.save_extraction(con, did, prof["google_profile_id"], ext, wc)
     summary = " ".join(f"{k}={v['status'].split('_')[0][:4]}" for k, v in ext["fields"].items())
     print(f"               fields: {summary} | {ext['status']['business_status']} | website: {wc.get('verdict', wc.get('reason'))}")
@@ -163,7 +177,7 @@ def classify_error(e: Exception) -> str:
     return "unexpected_error"
 
 
-def run_worker(db_path, worker_id="w1", role="collector", only_dealer=None, limit=None, log=print):
+def run_worker(db_path, evidence_root, worker_id="w1", role="collector", only_dealer=None, limit=None, log=print):
     """Claim jobs one at a time until none are left (or `limit` is reached)."""
     con = db.connect(db_path)
     done = 0
@@ -177,8 +191,9 @@ def run_worker(db_path, worker_id="w1", role="collector", only_dealer=None, limi
             dealer, aid = job["dealer"], job["attempt_id"]
             log(f"[{worker_id}] {dealer['dealer_name']} ({dealer['city']}, {dealer['state']}) "
                 f"attempt {job['attempt_no']}")
+            writer = evidence.EvidenceWriter(con, evidence_root, dealer["dealer_id"], aid, job["attempt_no"])
             try:
-                res = discover(page, con, dealer, aid,
+                res = discover(page, con, dealer, aid, writer,
                                heartbeat=lambda: db.renew_lease(con, dealer["dealer_id"], worker_id), log=log)
                 owned = [x for x in res["profiles"] if x["belongs"]]
                 roles = {}
@@ -190,6 +205,10 @@ def run_worker(db_path, worker_id="w1", role="collector", only_dealer=None, limi
                 log(f"[{worker_id}]   -> {disp}")
             except Exception as e:
                 etype = classify_error(e)
+                try:                                   # keep whatever the page showed when it failed
+                    writer.capture(page, f"error_{etype}", meta={"error_type": etype, "error": str(e)[:2000]})
+                except Exception:
+                    pass
                 decision = db.fail_attempt(con, dealer["dealer_id"], aid, worker_id, etype,
                                            f"{e}\n{traceback.format_exc(limit=3)}")
                 log(f"[{worker_id}]   !! {etype}: {str(e)[:160]} -> {decision}")

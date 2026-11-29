@@ -224,7 +224,7 @@ def registrable(host: str) -> str:
     return ".".join(parts[-2:]) if len(parts) >= 2 else ".".join(parts)
 
 
-def check_website(context, url, gmc_url=None, timeout_ms=30000) -> dict:
+def check_website(context, url, gmc_url=None, timeout_ms=30000, writer=None, profile_id=None) -> dict:
     """Open the website Google lists, follow HTTP + JavaScript redirects, and record where it lands.
     The result is stored separately; nothing from the dealer site is copied into Google's fields."""
     if not url:
@@ -257,5 +257,11 @@ def check_website(context, url, gmc_url=None, timeout_ms=30000) -> dict:
         result.update({"verdict": "unreachable", "error": f"{type(e).__name__}: {str(e)[:200]}",
                        "final_url": page.url if page.url != "about:blank" else None})
     finally:
+        if writer is not None:
+            try:
+                ev = writer.capture(page, "website_check", meta={"website_check": result}, profile_id=profile_id)
+                result["evidence_dir"] = ev["dir"]
+            except Exception as e:
+                result["evidence_error"] = f"{type(e).__name__}: {str(e)[:150]}"
         page.close()
     return result

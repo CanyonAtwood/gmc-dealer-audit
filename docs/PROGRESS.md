@@ -12,7 +12,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
 | 4 — One browser, one dealer | ✅ | 9:39 PM | Step 4: discovery worker |
 | 5 — Read the 6 fields | ✅ | 10:00 PM | Step 5: field extraction |
-| 6 — Evidence store + hashing | ⏳ next | | |
+| 6 — Evidence store + hashing | ✅ | 10:15 PM | Step 6: evidence store + integrity verification |
+| 7 — Parallel workers + crash recovery | ⏳ next | | |
 
 ---
 
@@ -221,3 +222,40 @@ but pages also use protocol-relative `//lh3.googleusercontent.com/a/…`. Two **
 links (not the signed-in account) had survived in a fixture. The rule now matches both forms, the
 fixtures were re-cleaned, and the redaction test covers the protocol-relative form. Result: 7 of 7 PASS,
 `pytest` 32 of 32.
+
+## Step 6 — Evidence store and hashing (✅ 10:15 PM CST)
+
+`audit/evidence.py` → `EvidenceWriter` saves proof for every attempt under
+`<evidence root>/<dealer_id>/attempt_<NN>_id<attempt_id>/<seq>_<what>/`:
+
+| File | What it holds |
+|---|---|
+| `page.html` | the raw page, with the signed-in account redacted (counts recorded in meta) |
+| `screenshot.png` | what the visible browser showed |
+| `extracted.json` | parsed fields with supporting text (attributed profiles only) |
+| `meta.json` | dealer ID, attempt ID/number, Google profile ID, source URL, UTC timestamp, the observation / attribution / website check, plus the SHA-256 of its sibling files |
+
+When captures happen: after **every route** (challenge pages included), for **every candidate**
+(rejected ones too, as proof of why), for the overview and the fields of each attributed profile,
+for **every website check**, and on **any error** before the retry. Files are created in exclusive
+mode (`xb`), so they are **write-once**. Each SHA-256 goes into the database (`evidence_files`) and
+the root `manifest.jsonl`. Database rows link to their proof (`observations.evidence_dir`,
+`profiles.evidence_json`). Evidence is saved while collecting, so it always exists **before** a job
+is marked done.
+
+`python -m audit verify [--path <folder>]` re-hashes every listed file and reports OK / MODIFIED /
+MISSING / UNLISTED. On the main evidence folder it also cross-checks the manifest against the database.
+
+**✅ Checkpoint 6** (live: Covert Buick GMC + Rick Bokman, fresh database)
+- ✅ **39 evidence folders, all complete** (page.html + screenshot.png + meta.json); 7 hold
+  extracted.json (one per attributed profile); **124 files hashed**.
+- ✅ No signed-in account details in any evidence file (searched).
+- ✅ `verify` → **124/124 OK, database cross-check OK → PASS**.
+- ✅ **Tamper test on a copy:** one character changed in one `extracted.json` → `verify --path <copy>`
+  reports exactly that file as **MODIFIED**, with expected and actual hashes, and **exit code 1**.
+  The original still passes. Output: [checkpoints/step6_verify_and_tamper.txt](checkpoints/step6_verify_and_tamper.txt)
+- ✅ `pytest`: **37 of 37** (adds write-once, DB + manifest agreement, redaction on save, tamper /
+  delete / planted-file detection, DB cross-check).
+
+**Small fix:** long profile names were cutting the `_overview` / `_fields` suffix off folder names;
+the name part is now shortened instead.
