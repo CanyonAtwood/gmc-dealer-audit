@@ -470,3 +470,15 @@ text contained "Add missing information … **Add hours**", but the tool had rec
   `not_observed` fields left (10 `explicitly_missing`, shown as low-severity `field_missing` findings).
 - Also fixed: `final_checks.py` rewrote `TEST_RESULTS.md` from scratch and dropped the E1–E6 section.
   It now keeps hand-written sections.
+
+### ✅ F3–F5, F7 (1:35 AM CST)
+
+- **F3:** release **`v1.1-audit-run`** published (report with Revisions sheet + evidence zip of 1,298 files + checksums);
+  the downloaded assets match `SHA256SUMS.txt`, and the zip verified 1,298/1,298 before upload. v1.0 kept and titled **[Superseded]**.
+- **F4:** demo row 3 now looks for "Cannot Be Found" (the earlier "404" also matched numbers inside Google's code);
+  bonus row added for an `explicitly_missing` field (Fields row 223).
+- **F5:** `trace_row.py --open` opens only the **Google Maps** screenshots, labelled (`--open-all` adds the dealer website),
+  and multi-line cells print in full. All 6 rows re-traced: ALL MATCH + FOUND.
+- **F7:** fresh `git clone` → venv → `pip install -r requirements.txt` → **65/65 tests pass**, `report --check` PASS on the
+  committed report; status correctly says the Google login is not set up yet. README now opens with a tested **Quick start**.
+- **F6** (Ctrl+C from the VS Code terminal) needs a person at the keyboard. The audit itself stops cleanly on a real Ctrl+C (E2).

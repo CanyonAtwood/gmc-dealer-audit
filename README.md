@@ -3,8 +3,36 @@
 Browser automation tool (Python + Playwright, visible browsers) that audits Google Business
 Profiles for GMC dealerships and produces an evidence-backed Excel report.
 
-> Status: **in progress** — Step 1 complete: 1,649 GMC dealers pulled. See [TIME_LOG.md](TIME_LOG.md)
-> and [DECISIONS.md](DECISIONS.md).
+> **Status: complete.** 20 dealers audited; report `reports/gmc_dealer_audit.xlsx`; evidence in release
+> `v1.1-audit-run`; final checks 34/34 and handoff demo items E1–E6 PASS ([TEST_RESULTS.md](TEST_RESULTS.md)).
+> Build log: [docs/PROGRESS.md](docs/PROGRESS.md) · decisions: [DECISIONS.md](DECISIONS.md) · time: [TIME_LOG.md](TIME_LOG.md)
+> · live demo: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · 18-worker design: [docs/SCALING.md](docs/SCALING.md)
+
+## Quick start (fresh clone, Windows; tested from a clean clone)
+
+Requires **Python 3.12** and **Google Chrome** installed (the tool drives the installed Chrome, visibly).
+
+```powershell
+git clone https://github.com/CanyonAtwood/gmc-dealer-audit.git
+cd gmc-dealer-audit
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+playwright install chromium          # used by the offline tests
+python -m pytest -q                  # all tests pass without network or login
+
+python -m audit login                # ONE time: ordinary Chrome opens, sign in to Google, close it
+python -m audit check-session        # must print SESSION OK (signed in, full Maps view, extensions off)
+
+python -m audit load                 # reads data/audit_dealers.csv
+python -m audit run --workers 3 --qa-workers 1
+python -m audit verify
+python -m audit report               # -> reports/gmc_dealer_audit.xlsx
+```
+
+The Google sign-in profile, databases and evidence live in `state/` and `evidence/`, which are never
+committed. Signed-out Google Maps hides weekly hours, which is why the one-time sign-in is needed
+(see DECISIONS.md D7–D8).
 
 ## Challenge requirements (summary)
 
