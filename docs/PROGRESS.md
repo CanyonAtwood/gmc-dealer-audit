@@ -9,7 +9,8 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 0 — VS Code environment | ✅ | 8:38 PM | Step 0: environment setup |
 | 1 — Lock 20-dealer list | ✅ | 8:44 PM | Step 1: locked audit dealer list |
 | 2 — Skeleton + command-line tool | ✅ | 8:56 PM | Step 2: project skeleton and command-line tool |
-| 3 — Database + job tracking | ⏳ next | | |
+| 3 — Database + job tracking | ✅ | 8:59 PM | Step 3: SQLite job database, load + status |
+| 4 — One browser, one dealer | ⏳ next | | |
 
 ---
 
@@ -36,3 +37,29 @@ how it was verified, and any problems hit along the way. All times are CST.
 - **Cause:** VS Code's debugger was interrupted while starting up for the first time. Every file
   in the trace belonged to Python itself or to the debugger add-on; none were project code.
 - **Result:** the second F5 run worked. No code changes were needed.
+
+## Step 3 — Database and job tracking
+- `audit/db.py` holds 6 SQLite tables: dealers, jobs, attempts, profiles, fields, evidence_files.
+  It runs in WAL mode so several workers can share it safely.
+- Jobs are claimed inside a locked transaction (`BEGIN IMMEDIATE`), so two workers can never take
+  the same dealer.
+- Every claim gets a **lease** (an expiry time). If a worker dies, the lease runs out, the dead
+  attempt is logged as `abandoned / lease_expired`, and the job goes back in the queue.
+- Failures are retried up to 3 times. Each attempt's retry decision is recorded, for example
+  "requeued for attempt 2 of 3" or "gave up after 3 attempts", which builds the exception history.
+- **QA role:** QA workers only take jobs that have already been tried at least once. This is the
+  basis of the "4 reserved for QA and retries" design.
+
+**✅ Checkpoint 3**
+- ✅ `python -m audit load` → 20 pending (the CSV's SHA-256 is recorded with every dealer).
+- ✅ Running `load` again → 0 added, 20 already loaded (no duplicates).
+- ✅ A test copy of the CSV with 2 more dealers (#1 Cochran Buick GMC in OH, Brotherton Buick GMC
+  in WA) → **22 pending, with no code changes**.
+- ✅ `pytest`: 11 of 11 passed. That covers atomic claiming with 8 parallel workers, resume skipping
+  finished jobs, lease expiry and reclaim, retry-then-give-up with full history, the QA role, and
+  rejecting incomplete rows.
+
+**Problem hit and resolved:** the first test run had 1 failure, in the lease-expiry test. The test
+expected an ordinary worker to pick up the reclaimed job straight away, but by design ordinary
+workers take untried dealers first and QA workers take retries. The test was corrected to use a QA
+worker; the database code did not change.

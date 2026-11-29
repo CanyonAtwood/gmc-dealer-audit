@@ -1,4 +1,278 @@
-"""SQLite tables, loading dealers, atomic job claiming, leases
-
-Built in Step 3 of PLAN.md.
 """
+SQLite job tracking database (Step 3 of PLAN.md).
+
+This database is the tool's memory. It records:
+  - which dealers we're auditing        (dealers)
+  - which dealers are done / in progress (jobs)
+  - every try, including failures       (attempts)   <- the exception history
+  - Google profiles found per dealer    (profiles)   <- filled in Steps 4-5
+  - the 6 fields per profile            (fields)     <- filled in Step 5
+  - saved proof files and hashes        (evidence_files) <- filled in Step 6
+
+Key ideas:
+  * Resume:      `run` only claims jobs that aren't done, so restarting never repeats finished work.
+  * No doubles:  claiming a job happens inside one locked transaction, so two workers can
+                 never grab the same dealer.
+  * Leases:      a claimed job carries a "lease" (an expiry time). If a worker dies, the lease runs
+                 out and another worker picks the job up. The dead attempt is logged as abandoned.
+  * New dealers: `load` only adds dealers it hasn't seen, so adding rows to the CSV is enough.
+"""
+import csv
+import hashlib
+import json
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+REQUIRED_COLUMNS = ["gm_dealer_id", "dealer_name", "address", "city", "state", "zip"]
+DEFAULT_LEASE_SEC = 300
+DEFAULT_MAX_ATTEMPTS = 3
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS dealers (
+    dealer_id        TEXT PRIMARY KEY,          -- GM dealer ID from gmc.com
+    dealer_name      TEXT NOT NULL,
+    address          TEXT NOT NULL,
+    city             TEXT NOT NULL,
+    state            TEXT NOT NULL,
+    zip              TEXT NOT NULL,
+    source_row_json  TEXT NOT NULL,             -- the full CSV row, unchanged
+    source_csv_sha256 TEXT NOT NULL,            -- fingerprint of the CSV it came from
+    loaded_utc       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+    dealer_id         TEXT PRIMARY KEY REFERENCES dealers(dealer_id),
+    status            TEXT NOT NULL CHECK (status IN ('pending','in_progress','done','failed')),
+    worker_id         TEXT,
+    lease_expires_utc TEXT,
+    attempt_count     INTEGER NOT NULL DEFAULT 0,
+    max_attempts      INTEGER NOT NULL,
+    last_error        TEXT,
+    final_disposition TEXT,                     -- plain-English outcome once done/failed
+    updated_utc       TEXT NOT NULL,
+    completed_utc     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS attempts (
+    attempt_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id      TEXT NOT NULL REFERENCES dealers(dealer_id),
+    attempt_no     INTEGER NOT NULL,
+    worker_id      TEXT NOT NULL,
+    worker_role    TEXT NOT NULL,               -- 'collector' or 'qa'
+    started_utc    TEXT NOT NULL,
+    ended_utc      TEXT,
+    outcome        TEXT,                        -- success / error / abandoned
+    error_type     TEXT,                        -- timeout, browser_crash, challenge_page, layout_changed, lease_expired ...
+    error_message  TEXT,
+    retry_decision TEXT                         -- what we decided to do next, and why
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+    profile_pk        INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id         TEXT NOT NULL REFERENCES dealers(dealer_id),
+    google_profile_id TEXT NOT NULL,            -- place ID / CID from Google
+    attempt_id        INTEGER REFERENCES attempts(attempt_id),
+    discovery_route   TEXT,                     -- how we found it (search, maps_name, maps_address ...)
+    source_url        TEXT,
+    collected_utc     TEXT,
+    UNIQUE (dealer_id, google_profile_id)
+);
+
+CREATE TABLE IF NOT EXISTS fields (
+    profile_pk      INTEGER NOT NULL REFERENCES profiles(profile_pk),
+    field_name      TEXT NOT NULL,              -- name/address/phone/website/category/hours
+    status          TEXT NOT NULL CHECK (status IN
+                        ('displayed','explicitly_missing','not_observed','collection_failure')),
+    value           TEXT,
+    supporting_text TEXT,
+    PRIMARY KEY (profile_pk, field_name)
+);
+
+CREATE TABLE IF NOT EXISTS evidence_files (
+    evidence_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id   TEXT NOT NULL REFERENCES dealers(dealer_id),
+    attempt_id  INTEGER REFERENCES attempts(attempt_id),
+    google_profile_id TEXT,
+    kind        TEXT NOT NULL,                  -- html / screenshot / extracted / meta
+    path        TEXT NOT NULL UNIQUE,
+    sha256      TEXT NOT NULL,
+    bytes       INTEGER NOT NULL,
+    created_utc TEXT NOT NULL
+);
+"""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def _utc_plus(seconds: float) -> str:
+    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def connect(db_path) -> sqlite3.Connection:
+    db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(db_path, timeout=30, isolation_level=None)  # we manage transactions
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")      # many readers + one writer at a time, safe for workers
+    con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=30000")
+    con.executescript(SCHEMA)
+    return con
+
+
+@contextmanager
+def locked(con):
+    """A write transaction that takes the lock up front, so check-then-update can't race."""
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        yield con
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+
+
+# ---------------------------------------------------------------- load
+def load_dealers(con, csv_path, max_attempts=DEFAULT_MAX_ATTEMPTS) -> dict:
+    """Add any new dealers from the CSV. Dealers already loaded are left untouched."""
+    csv_path = Path(csv_path)
+    csv_sha = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+    with open(csv_path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    result = {"csv": str(csv_path), "csv_sha256": csv_sha, "rows": len(rows),
+              "added": [], "already_loaded": 0, "rejected": []}
+    now = utc_now()
+    with locked(con):
+        for i, row in enumerate(rows, start=2):        # row 1 is the header
+            missing = [c for c in REQUIRED_COLUMNS if not (row.get(c) or "").strip()]
+            if missing:
+                result["rejected"].append({"csv_line": i, "missing": missing})
+                continue
+            did = row["gm_dealer_id"].strip()
+            if con.execute("SELECT 1 FROM dealers WHERE dealer_id=?", (did,)).fetchone():
+                result["already_loaded"] += 1
+                continue
+            con.execute(
+                "INSERT INTO dealers VALUES (?,?,?,?,?,?,?,?,?)",
+                (did, row["dealer_name"].strip(), row["address"].strip(), row["city"].strip(),
+                 row["state"].strip(), row["zip"].strip(), json.dumps(row, sort_keys=True),
+                 csv_sha, now))
+            con.execute(
+                "INSERT INTO jobs (dealer_id, status, max_attempts, updated_utc) "
+                "VALUES (?, 'pending', ?, ?)", (did, max_attempts, now))
+            result["added"].append(did)
+    return result
+
+
+# ---------------------------------------------------------------- claim / finish
+def claim_job(con, worker_id, role="collector", lease_sec=DEFAULT_LEASE_SEC):
+    """
+    Atomically give this worker one job, or None if there's nothing to do.
+
+    collector workers: new work first (fewest attempts first)
+    qa workers:        only jobs that already failed at least once (retries)
+    Either role also takes over jobs whose lease ran out (the worker died).
+    """
+    now = utc_now()
+    with locked(con):
+        # 1) Close out any attempts whose worker died (lease expired), so history stays complete.
+        expired = con.execute(
+            "SELECT dealer_id, worker_id FROM jobs "
+            "WHERE status='in_progress' AND lease_expires_utc < ?", (now,)).fetchall()
+        for job in expired:
+            con.execute(
+                "UPDATE attempts SET ended_utc=?, outcome='abandoned', error_type='lease_expired', "
+                "error_message=?, retry_decision='requeued: worker stopped responding' "
+                "WHERE dealer_id=? AND ended_utc IS NULL",
+                (now, f"worker {job['worker_id']} lease expired", job["dealer_id"]))
+            con.execute(
+                "UPDATE jobs SET status='pending', worker_id=NULL, lease_expires_utc=NULL, "
+                "last_error='lease_expired', updated_utc=? WHERE dealer_id=?",
+                (now, job["dealer_id"]))
+
+        # 2) Pick a job for this worker's role.
+        where = "status='pending' AND attempt_count < max_attempts"
+        if role == "qa":
+            where += " AND attempt_count > 0"
+        job = con.execute(
+            f"SELECT * FROM jobs WHERE {where} ORDER BY attempt_count, dealer_id LIMIT 1").fetchone()
+        if job is None:
+            return None
+
+        attempt_no = job["attempt_count"] + 1
+        con.execute(
+            "UPDATE jobs SET status='in_progress', worker_id=?, lease_expires_utc=?, "
+            "attempt_count=?, updated_utc=? WHERE dealer_id=?",
+            (worker_id, _utc_plus(lease_sec), attempt_no, now, job["dealer_id"]))
+        cur = con.execute(
+            "INSERT INTO attempts (dealer_id, attempt_no, worker_id, worker_role, started_utc) "
+            "VALUES (?,?,?,?,?)", (job["dealer_id"], attempt_no, worker_id, role, now))
+        dealer = con.execute("SELECT * FROM dealers WHERE dealer_id=?", (job["dealer_id"],)).fetchone()
+        return {"dealer": dict(dealer), "attempt_id": cur.lastrowid, "attempt_no": attempt_no}
+
+
+def renew_lease(con, dealer_id, worker_id, lease_sec=DEFAULT_LEASE_SEC) -> bool:
+    """Heartbeat: a live worker pushes its lease out. Returns False if it lost the job."""
+    with locked(con):
+        cur = con.execute(
+            "UPDATE jobs SET lease_expires_utc=?, updated_utc=? "
+            "WHERE dealer_id=? AND worker_id=? AND status='in_progress'",
+            (_utc_plus(lease_sec), utc_now(), dealer_id, worker_id))
+        return cur.rowcount == 1
+
+
+def complete_job(con, dealer_id, attempt_id, worker_id, disposition="audit completed"):
+    now = utc_now()
+    with locked(con):
+        con.execute(
+            "UPDATE attempts SET ended_utc=?, outcome='success', retry_decision='none needed' "
+            "WHERE attempt_id=?", (now, attempt_id))
+        con.execute(
+            "UPDATE jobs SET status='done', worker_id=NULL, lease_expires_utc=NULL, "
+            "final_disposition=?, updated_utc=?, completed_utc=? "
+            "WHERE dealer_id=? AND worker_id=?", (disposition, now, now, dealer_id, worker_id))
+
+
+def fail_attempt(con, dealer_id, attempt_id, worker_id, error_type, error_message):
+    """Record a failed try. Requeue if attempts remain, otherwise mark the job failed."""
+    now = utc_now()
+    with locked(con):
+        job = con.execute("SELECT attempt_count, max_attempts FROM jobs WHERE dealer_id=?",
+                          (dealer_id,)).fetchone()
+        retry = job["attempt_count"] < job["max_attempts"]
+        decision = (f"requeued for attempt {job['attempt_count'] + 1} of {job['max_attempts']}"
+                    if retry else f"gave up after {job['max_attempts']} attempts")
+        con.execute(
+            "UPDATE attempts SET ended_utc=?, outcome='error', error_type=?, error_message=?, "
+            "retry_decision=? WHERE attempt_id=?",
+            (now, error_type, str(error_message)[:2000], decision, attempt_id))
+        con.execute(
+            "UPDATE jobs SET status=?, worker_id=NULL, lease_expires_utc=NULL, last_error=?, "
+            "final_disposition=?, updated_utc=?, completed_utc=? WHERE dealer_id=? AND worker_id=?",
+            ("pending" if retry else "failed", error_type,
+             None if retry else f"collection failed: {error_type}",
+             now, None if retry else now, dealer_id, worker_id))
+        return decision
+
+
+# ---------------------------------------------------------------- reporting helpers
+def status_counts(con) -> dict:
+    counts = {s: 0 for s in ("pending", "in_progress", "done", "failed")}
+    for r in con.execute("SELECT status, COUNT(*) n FROM jobs GROUP BY status"):
+        counts[r["status"]] = r["n"]
+    counts["total"] = sum(counts.values())
+    return counts
+
+
+def exception_history(con):
+    return [dict(r) for r in con.execute(
+        "SELECT a.attempt_id, a.dealer_id, d.dealer_name, a.attempt_no, a.worker_id, a.worker_role, "
+        "a.started_utc, a.ended_utc, a.outcome, a.error_type, a.error_message, a.retry_decision, "
+        "j.status AS job_status, j.final_disposition "
+        "FROM attempts a JOIN dealers d USING (dealer_id) JOIN jobs j USING (dealer_id) "
+        "WHERE a.outcome IN ('error','abandoned') ORDER BY a.attempt_id")]

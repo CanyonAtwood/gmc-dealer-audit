@@ -9,12 +9,22 @@ Command-line entry point.  Run from the project folder:
 """
 import argparse
 import sys
+from pathlib import Path
 
-from . import __version__, config
+from . import __version__, config, db
 
 
 def cmd_load(args):
-    print(f"[load] would read {args.csv}  (built in Step 3)")
+    con = db.connect(args.db)
+    r = db.load_dealers(con, args.csv)
+    print(f"[load] {r['csv']}")
+    print(f"  csv sha256     : {r['csv_sha256']}")
+    print(f"  rows in csv    : {r['rows']}")
+    print(f"  newly added    : {len(r['added'])} {r['added'] if r['added'] else ''}")
+    print(f"  already loaded : {r['already_loaded']}  (skipped, never duplicated)")
+    if r["rejected"]:
+        print(f"  REJECTED rows  : {r['rejected']}")
+    print(f"  jobs now       : {db.status_counts(con)}")
 
 
 def cmd_run(args):
@@ -24,11 +34,23 @@ def cmd_run(args):
 def cmd_status(args):
     print(f"GMC dealer audit v{__version__}")
     print(f"  dealer list : {config.DEALERS_CSV}  exists={config.DEALERS_CSV.exists()}")
-    print(f"  database    : {config.DB_PATH}  exists={config.DB_PATH.exists()}")
+    print(f"  database    : {args.db}  exists={Path(args.db).exists()}")
     print(f"  evidence    : {config.EVIDENCE_DIR}")
     print(f"  reports     : {config.REPORTS_DIR}")
+    if not Path(args.db).exists():
+        print("  (no database yet: run `python -m audit load` first)")
+        return
+    con = db.connect(args.db)
+    c = db.status_counts(con)
+    print(f"  jobs        : {c['total']} total | pending {c['pending']} | in progress "
+          f"{c['in_progress']} | done {c['done']} | failed {c['failed']}")
     if args.exceptions:
-        print("  exceptions  : (built in Step 7)")
+        hist = db.exception_history(con)
+        print(f"  exceptions  : {len(hist)}")
+        for e in hist:
+            print(f"    #{e['attempt_id']} {e['dealer_name']} attempt {e['attempt_no']} "
+                  f"[{e['worker_id']}/{e['worker_role']}] {e['outcome']}: {e['error_type']} "
+                  f"- {e['error_message']} -> {e['retry_decision']} (job: {e['job_status']})")
 
 
 def cmd_verify(args):
@@ -43,6 +65,7 @@ def build_parser():
     p = argparse.ArgumentParser(prog="python -m audit",
                                 description="Audit Google Business Profiles for GMC dealers.")
     p.add_argument("--version", action="version", version=__version__)
+    p.add_argument("--db", default=str(config.DB_PATH), help="job database path")
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("load", help="load dealers from CSV into the job database")
