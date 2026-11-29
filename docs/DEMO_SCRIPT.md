@@ -19,8 +19,8 @@ python -m pytest -q                    # all tests pass
 python tools/make_demo_copy.py
 ```
 
-It prints `demo copy ready: 20 done, 1284/1284 evidence files verified (PASS)`. It takes a few minutes,
-because the first read of 1,284 freshly copied files is slow (antivirus), so do it before the call.
+It prints `demo copy ready: 20 done, 1298/1298 evidence files verified (PASS)`. It takes a few minutes,
+because the first read of 1,298 freshly copied files is slow (antivirus), so do it before the call.
 Open `reports/gmc_dealer_audit.xlsx` in Excel. You'll use it in item 4.
 
 > **If Google shows a "not a robot" page during the demo:** that's fine. Point it out: the tool
@@ -110,9 +110,13 @@ In Excel (`reports/gmc_dealer_audit.xlsx`), show each row, then trace it:
 |---|---|---|---|
 | 1 | Profiles row 49: Covert Buick GMC phone | `python tools/trace_row.py --sheet Profiles --row 49 --look "(512) 518-6718" --open` | Screenshot shows (512) 518-6718 |
 | 2 | Fields row 343: Ancira Patriot hours | `python tools/trace_row.py --sheet Fields --row 343 --look "Saturday" --open` | Hours pane shows Sat 9 AM–3 PM, Sun Closed, Mon–Fri 9 AM–7 PM |
-| 3 | Findings row 59: Port Lavaca Parts site returns 404 | `python tools/trace_row.py --sheet Findings --row 59 --look "404" --open` | Website screenshot shows "Page Not Found" |
+| 3 | Findings row 59: Port Lavaca Parts site returns 404 | `python tools/trace_row.py --sheet Findings --row 59 --look "Cannot Be Found" --open-all` | Website screenshot shows "This Page Cannot Be Found" (the HTTP 404 is in meta.json) |
 | 4 | Findings row 41: Buick at Rick Bokman unclaimed | `python tools/trace_row.py --sheet Findings --row 41 --look "Claim this business" --open` | Screenshot shows "Claim this business" |
 | 5 | Rejected candidates row 13: Todd Wenzel Chevrolet | `python tools/trace_row.py --sheet "Rejected candidates" --row 13 --look "Todd Wenzel Chevrolet" --open` | A different dealer at a different address (3156 vs 3320 Highland Dr) |
+
+`--open` shows only the **Google Maps** screenshots (labelled). `--open-all` also shows the dealer-website
+screenshot, which row 3 needs. Bonus row: `--sheet Fields --row 223 --look "Add hours" --open` shows a field
+**explicitly missing** on Google (Buick at RICK BOKMAN) and its entry on the **Revisions** sheet.
 
 **Expect for each:** `hash check: ALL MATCH` (the file's SHA-256 equals both the report's Evidence
 sheet and `manifest.jsonl`) and `value FOUND in the saved evidence`.
@@ -128,7 +132,7 @@ python -m audit verify                        # the real evidence, untouched
 ```
 
 **Expect:** the copy → `MODIFIED: …extracted.json` with expected and actual hashes, `RESULT: FAIL`
-(about 30 s on first read). The real evidence → 1284/1284 OK, `RESULT: PASS`.
+(about 30 s on first read). The real evidence → 1298/1298 OK, `RESULT: PASS`.
 
 ---
 

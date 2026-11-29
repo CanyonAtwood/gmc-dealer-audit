@@ -83,16 +83,17 @@ Scaling to 18 workers (14 collectors + 4 QA/retry): see [docs/SCALING.md](docs/S
 
 ## Results of the audit run (2026-11-29)
 
-- **Report:** [`reports/gmc_dealer_audit.xlsx`](reports/gmc_dealer_audit.xlsx): 20 dealers, 61 Google profiles, 61 findings.
+- **Report:** [`reports/gmc_dealer_audit.xlsx`](reports/gmc_dealer_audit.xlsx): 20 dealers, 61 Google profiles, 61 findings, 10 documented field revisions.
   Readable summary of the findings: [`reports/findings_detail.txt`](reports/findings_detail.txt)
 - **Final checks:** [`TEST_RESULTS.md`](TEST_RESULTS.md): 34/34 PASS
-- **Evidence (414 MB, 1,284 files):** not in Git because of its size. It is attached to the GitHub Release
-  **`v1.0-audit-run`** as `gmc_dealer_audit_evidence_2026-11-29.zip`, with `SHA256SUMS.txt`.
+- **Evidence (414 MB, 1,298 files):** not in Git because of its size. It is attached to the GitHub Release
+  **`v1.1-audit-run`** as `gmc_dealer_audit_evidence_2026-11-29_v1.1.zip`, with `SHA256SUMS.txt`.
+  (v1.1 supersedes v1.0: 10 field statuses corrected from the saved evidence, listed on the report's Revisions sheet.)
 
 ```bash
 # after downloading the release assets
-sha256sum gmc_dealer_audit_evidence_2026-11-29.zip      # must equal SHA256SUMS.txt
-unzip gmc_dealer_audit_evidence_2026-11-29.zip
-python -m audit verify --path evidence                  # re-hashes all 1,284 files against manifest.jsonl
+sha256sum -c SHA256SUMS.txt                             # zip + report must say OK
+unzip gmc_dealer_audit_evidence_2026-11-29_v1.1.zip
+python -m audit verify --path evidence                  # re-hashes all 1,298 files against manifest.jsonl
 python -m audit report --check reports/gmc_dealer_audit.xlsx
 ```

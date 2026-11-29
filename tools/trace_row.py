@@ -28,7 +28,8 @@ ap.add_argument("--evidence", default=str(ROOT / "evidence"))
 ap.add_argument("--sheet", required=True)
 ap.add_argument("--row", type=int, required=True, help="Excel row number (row 1 is the header)")
 ap.add_argument("--look", default=None, help="text to find in the evidence (default: a sensible value from the row)")
-ap.add_argument("--open", action="store_true", help="open the screenshot(s)")
+ap.add_argument("--open", action="store_true", help="open the GOOGLE screenshot(s) of this row (profile / candidate pages)")
+ap.add_argument("--open-all", action="store_true", help="also open the dealer-website screenshot")
 a = ap.parse_args()
 
 wb = load_workbook(a.report, read_only=True)
@@ -45,7 +46,14 @@ row = dict(zip(hdr, rows[a.row - 2]))
 print(f"== {a.sheet} row {a.row}")
 for k, v in row.items():
     if v not in (None, "") and k not in ("Supporting text / control (HTML)",):
-        print(f"   {k:<32} {str(v)[:150]}")
+        text = str(v)
+        if "\n" in text:                              # multi-line cells (e.g. evidence folders): print every line
+            lines = text.split("\n")
+            print(f"   {k:<32} {lines[0]}")
+            for extra in lines[1:]:
+                print(f"   {'':<32} {extra}")
+        else:
+            print(f"   {k:<32} {text[:150]}{'…' if len(text) > 150 else ''}")
 
 # ---- evidence folders for this row
 folders = []
@@ -106,10 +114,19 @@ for folder in folders:
             print(f"   FOUND in {folder}/{name}:\n      …{ctx}…")
 print(f"   {'value FOUND in the saved evidence' if found else 'value NOT found in the saved evidence'} ({found} match(es))")
 
-if a.open:
+if a.open or a.open_all:
+    print("\n== screenshots")
     for folder in folders:
         png = Path(a.evidence) / folder / "screenshot.png"
-        if png.exists():
-            os.startfile(png)
-            print(f"   opened {png}")
+        meta = Path(a.evidence) / folder / "meta.json"
+        label = json.loads(meta.read_text(encoding="utf-8")).get("label", "") if meta.exists() else ""
+        is_site = label == "website_check"
+        kind = "DEALER WEBSITE (not Google)" if is_site else "GOOGLE MAPS page"
+        if not png.exists():
+            continue
+        if is_site and not a.open_all:
+            print(f"   skipped  {kind}: {folder}  (use --open-all to see it)")
+            continue
+        os.startfile(png)
+        print(f"   opened   {kind}: {png}")
 sys.exit(0 if (all_ok and found) else 1)
