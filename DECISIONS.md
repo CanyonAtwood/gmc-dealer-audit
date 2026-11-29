@@ -192,3 +192,16 @@ and the tool reuses that session.
 - **No formulas:** every text cell is forced to string type (formula-injection safety).
 - **Rejected candidates and route observations are in the report**, so a reviewer can see what was
   considered and why, not only the conclusions.
+
+## D14 — Final run decisions (Step 10, 2026-11-28)
+
+- **Re-collect, don't patch data:** when a matching rule changed after the run, the stored profiles were
+  re-checked against the new rule and only the affected dealers were re-collected (as new attempts, so
+  the history shows it). Findings-level rules (address parsing) are applied at report time, so no
+  re-collection was needed for those.
+- **Evidence size:** the real run produced 414 MB of evidence (1,286 files; screenshots are about half).
+  It is not committed to Git; its integrity travels with it in `manifest.jsonl`. See the README for how
+  it is delivered.
+- **Phone conflicts are reported, not judged:** many dealers show a different number on Google than in
+  GMC's record (often call tracking). The tool reports the mismatch and asks for confirmation rather
+  than deciding which is right.

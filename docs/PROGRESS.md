@@ -16,7 +16,9 @@ how it was verified, and any problems hit along the way. All times are CST.
 | 7 — Parallel workers + crash recovery | ✅ | 10:38 PM | Step 7: supervisor, parallel workers, crash recovery, resume |
 | 8 — Findings rules | ✅ | 10:48 PM | Step 8: findings engine |
 | 9 — Excel report | ✅ | 10:55 PM | Step 9: Excel report with embedded JSON |
-| 10 — Full live run (20 dealers) | ⏳ next | | |
+| 10 — Full live run (20 dealers) | ✅ | 11:28 PM | Step 10: full 20-dealer run, report, final checks 34/34 |
+| Final checks | ✅ 34/34 | 11:28 PM | see TEST_RESULTS.md |
+| Demo rehearsal (section E) | ⏳ next | | |
 
 ---
 
@@ -382,3 +384,43 @@ checks its SHA-256.
   which guards against spreadsheet formula injection from scraped data.
 - ✅ `pytest`: **57 of 57** (adds sheet/dealer coverage, exact JSON rebuild across many odd-sized chunks,
   tamper detection on an edited chunk, no-formula guarantee, Excel cell-size limit).
+
+## Step 10 — Full live run (✅ 11:28 PM CST)
+
+- Clean main database; `check-session` → signed in, full view, extensions disabled.
+- **The dealer list is unchanged since it was locked:** the loaded CSV's SHA-256 `9908d88d…` equals the
+  committed `data/audit_dealers.sha256`.
+- `python -m audit run --workers 4 --qa-workers 1` (3 collectors + 1 QA): **20/20 done, 0 failed, every
+  dealer on its first attempt, 04:58 → 05:18 UTC (20 minutes)**. Google served **no challenge pages**
+  this time.
+- `verify` → **1,284/1,284** evidence files intact. `report` → `reports/gmc_dealer_audit.xlsx`:
+  **20 dealers, 61 profiles, 61 findings**; embedded JSON **1,575,453 chars in 53 chunks**; `report --check` → exact.
+- **Final checks: 34/34 PASS** → [TEST_RESULTS.md](../TEST_RESULTS.md).
+
+**Headline results (20 dealers, 5 states):** every audit **Completed**; every dealer has **Gaps found**,
+none rated "Needs attention" (no missing profiles, no closed listings, no broken main websites).
+61 attributed profiles: 20 primary, 31 department, 7 brand, **3 possible duplicates**.
+Notable real findings: **Port Lavaca's Parts and Service listings link to HTTP 404 pages**; **Baker South
+Haven has a second, unclaimed listing "SOUTH HAVEN CHEVROLET BUICK GMC" at the same address whose website
+is broken**; **Team One has a second primary-looking listing** at its address; Google phone ≠ GMC record
+at many dealers (likely call-tracking numbers, flagged for confirmation); several unclaimed brand and body-shop listings.
+
+**Problems found by reading the real results critically, all fixed and re-verified:**
+1. **"Team One Chev" was flagged as a duplicate.** "Chev" wasn't recognised as a Chevrolet brand word.
+   Fixed, test added, Team One re-collected (attempt 2): now a `brand` listing.
+2. **Wrong attribution: "Todd Wenzel Chevrolet of Hudsonville" was attributed to Baker Buick GMC
+   Hudsonville** because the only shared word was the town name. **Fix:** the town name no longer counts
+   as a dealer-identifying word, unless the dealer's name has nothing else (e.g. "Chevrolet GMC of Sanger").
+   Every stored profile was re-checked against the new rules; only this one changed. Baker Hudsonville
+   was re-collected and Todd Wenzel is now rejected.
+3. **False address conflicts:** Michigan "M-140" vs "M140 Hwy" (Baker South Haven) and "NY-54" vs
+   "State Rt 54" (Simmons Rockwell). Highway parsing was extended; tests added; 0 address conflicts remain.
+4. **Shell escaping wrote control characters into the code twice** (`\b` became a backspace). Caught by
+   tests; the line was rewritten from a script file, and every code file was scanned for control
+   characters (none).
+5. **B6 timeout test:** `AUDIT_NAV_TIMEOUT_MS=1` → 3 timeouts recorded with their URL, retried twice,
+   job `failed` → Audit **Failed** / Health **Unknown**, never "no profile". The test also showed that
+   `findings` crashed on a dealer with no job; it now reports "Not started". Proof:
+   [checkpoints/final_B6_timeout_test.txt](checkpoints/final_B6_timeout_test.txt).
+6. **Privacy:** all 1,286 real evidence files and the reports were searched for the signed-in
+   account's identity: none found.

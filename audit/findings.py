@@ -71,7 +71,9 @@ def _finding(kind, severity, profile=None, detail="", evidence=None, **fmt):
 def dealer_findings(con, dealer_id) -> dict:
     d = dict(con.execute("SELECT * FROM dealers WHERE dealer_id=?", (dealer_id,)).fetchone())
     src = _j(d["source_row_json"], {})
-    job = dict(con.execute("SELECT * FROM jobs WHERE dealer_id=?", (dealer_id,)).fetchone())
+    job_row = con.execute("SELECT * FROM jobs WHERE dealer_id=?", (dealer_id,)).fetchone()
+    job = dict(job_row) if job_row else {"status": "not_queued", "attempt_count": 0, "last_error": None,
+                                         "final_disposition": "dealer is on the list but has no collection job"}
     attempts = [dict(r) for r in con.execute("SELECT * FROM attempts WHERE dealer_id=? ORDER BY attempt_id", (dealer_id,))]
     last_ok = next((a["attempt_id"] for a in reversed(attempts) if a["outcome"] == "success"), None)
     obs = [dict(r) for r in con.execute("SELECT * FROM observations WHERE dealer_id=? AND attempt_id IS ? ORDER BY obs_id",
@@ -92,7 +94,10 @@ def dealer_findings(con, dealer_id) -> dict:
     findings, review = [], []
 
     # ------------------------------------------------------------ audit status
-    if job["status"] in ("pending", "in_progress"):
+    if job["status"] == "not_queued":
+        audit_status = "Not started"
+        review.append("Dealer has no collection job (run `python -m audit load`).")
+    elif job["status"] in ("pending", "in_progress"):
         audit_status = "Not started" if not attempts else "In progress"
     elif job["status"] == "failed":
         audit_status = "Failed"

@@ -1,0 +1,49 @@
+# B6 - timeout test: every navigation forced to time out (AUDIT_NAV_TIMEOUT_MS=1), dealer 118653
+
+$ AUDIT_NAV_TIMEOUT_MS=1 python -m audit --db state/timeout_test.db run --workers 2 --qa-workers 1   (only Covert loaded below)
+[run] evidence -> state\timeout_test_evidence
+[supervisor] hardware: 11.8 GB RAM, 8 logical CPUs -> about 10 visible browsers
+[supervisor] start: 0 done (will be skipped), 1 pending, 0 failed; 1 collector(s) + 1 QA/retry worker(s)
+[supervisor] started w1 (collector)
+[w1] COVERT BUICK GMC (Austin, TX) attempt 1
+[supervisor] started qa1 (qa)
+[w1]   !! timeout: Page.goto: Timeout 1ms exceeded.
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontent -> requeued for attempt 2 of 3
+[w1] COVERT BUICK GMC (Austin, TX) attempt 2
+[w1]   !! timeout: Page.goto: Timeout 1ms exceeded.
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontent -> requeued for attempt 3 of 3
+[w1] COVERT BUICK GMC (Austin, TX) attempt 3
+[w1]   !! timeout: Page.goto: Timeout 1ms exceeded.
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontent -> gave up after 3 attempts
+[supervisor] end: {'pending': 0, 'in_progress': 0, 'done': 0, 'failed': 1, 'total': 1}
+
+$ python -m audit --db state/timeout_test.db status --exceptions
+  google login: master profile ready
+  jobs        : 1 total | pending 0 | in progress 0 | done 0 | failed 1
+  exceptions  : 3
+    #1 COVERT BUICK GMC attempt 1 [w1/collector] error: timeout - Page.goto: Timeout 1ms exceeded.
+Call log:
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontentloaded"
+
+playwright._impl._errors.TimeoutError: Page.goto: Timeout 1ms exceeded.
+Call log:
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontentloaded"
+
+ -> requeued for attempt 2 of 3 (job: failed)
+    #2 COVERT BUICK GMC attempt 2 [w1/collector] error: timeout - Page.goto: Timeout 1ms exceeded.
+Call log:
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontentloaded"
+
+playwright._impl._errors.TimeoutError: Page.goto: Timeout 1ms exceeded.
+Call log:
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontentloaded"
+
+ -> requeued for attempt 3 of 3 (job: failed)
+    #3 COVERT BUICK GMC attempt 3 [w1/collector] error: timeout - Page.goto: Timeout 1ms exceeded.
+Call log:
+  - navigating to "https://www.google.com/search?q=COVERT+BUICK+GMC+Austin+TX&hl=en&gl=us", waiting until "domcontentloaded"
+
+
+$ python -m audit --db state/timeout_test.db findings   (Covert row; the other 19 dealers were deliberately not queued in this test db)
+dealer                              st  audit status  profile health    prof  high  med  low  review
+COVERT BUICK GMC                    TX  Failed        Unknown              0     0    0    0       1

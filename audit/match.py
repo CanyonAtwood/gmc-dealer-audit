@@ -15,10 +15,10 @@ Profiles that don't belong are still kept as rejected candidates, with the reaso
 import math
 import re
 
-GENERIC = {"INC", "LLC", "CO", "CORP", "COMPANY", "OF", "THE", "AND", "DEALER", "DEALERSHIP",
+GENERIC = {"INC", "LLC", "CO", "CORP", "COMPANY", "OF", "THE", "AND", "DEALER", "DEALERSHIP", "CHEV",
            "MOTOR", "MOTORS", "AUTO", "AUTOMOTIVE", "SALES", "CENTER", "CENTRE", "GROUP",
            "GMC", "BUICK", "CHEVROLET", "CHEVY", "CADILLAC", "TRUCK", "TRUCKS", "CARS", "CAR"}
-BRANDS = {"GMC", "BUICK", "CHEVROLET", "CHEVY", "CADILLAC"}
+BRANDS = {"GMC", "BUICK", "CHEVROLET", "CHEVY", "CHEV", "CADILLAC"}
 # Non-GM makes: a listing named or categorised for one of these is a different franchise
 # (often the same dealer group next door), not part of this GMC dealer.
 OTHER_MAKES = {"HYUNDAI", "TOYOTA", "FORD", "HONDA", "NISSAN", "KIA", "JEEP", "CHRYSLER", "DODGE", "RAM",
@@ -48,7 +48,7 @@ def miles(a, b) -> float | None:
     return 2 * 3958.8 * math.asin(math.sqrt(h))
 
 
-HIGHWAY = re.compile(r"(?:U\.?S\.?|STATE ROUTE|STATE ROAD|STATE HWY|COUNTY ROAD|ROUTE|RTE|RT|SR|CR|"
+HIGHWAY = re.compile(r"(?:U\.?S\.?|STATE ROUTE|STATE ROAD|STATE HWY|STATE RTE|STATE RT|COUNTY ROAD|ROUTE|RTE|RT|SR|CR|M|"
                      r"HWY|HIGHWAY|INTERSTATE|I)\b[\s-]*(?:HWY|HIGHWAY|ROAD|RD|ROUTE|RTE)?\b[\s-]*(\d+[A-Z]?)\b")
 
 
@@ -63,6 +63,7 @@ def street_key(address: str) -> tuple[str | None, str | None]:
     a = re.sub(r"^(\d+[A-Z]?\s+)(?:[NSEW]\.?\s+)?(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|"
                r"MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)[\s-](\d+)\b",
                r"\1HWY \2", a)
+    a = re.sub(r"^(\d+[A-Z]?\s+)M-?(\d+)\b", lambda m: m.group(1) + "HWY " + m.group(2), a)  # Michigan M-140 / M140
     m = re.match(r"\s*(\d+)[A-Z]?\s+(.*)", a)
     if not m:
         return (None, None)
@@ -113,10 +114,12 @@ def assess(dealer: dict, place: dict) -> dict:
     elif g_num:
         reasons.append(f"address differs (GMC {d_num} {d_street} vs Google {g_num} {g_street})")
 
-    shared = distinctive(dealer["dealer_name"]) & distinctive(place.get("name"))
-    # the city name counts as a distinctive word for names like "CHEVROLET GMC OF SANGER"
-    if not shared:
-        shared = set(words(dealer.get("city"))) & distinctive(place.get("name"))
+    # The town name is NOT a dealer-identifying word ('Todd Wenzel Chevrolet of Hudsonville' is not
+    # 'Baker Buick GMC Hudsonville'), unless the dealer's name has nothing else, e.g. 'CHEVROLET GMC OF SANGER'.
+    city = set(words(dealer.get("city")))
+    d_words_all = distinctive(dealer["dealer_name"])
+    d_words = (d_words_all - city) or d_words_all
+    shared = d_words & distinctive(place.get("name"))
     if shared:
         reasons.append(f"shared name words {sorted(shared)}")
     cat = (place.get("category") or "").upper()
@@ -125,7 +128,6 @@ def assess(dealer: dict, place: dict) -> dict:
         reasons.append(f"category '{place['category']}'")
 
     same_number = bool(d_num and d_num == g_num)
-    d_words = distinctive(dealer["dealer_name"])
     all_words = bool(d_words) and d_words <= distinctive(place.get("name"))
     # GMC's own pin can be a mile or two off, so a full name match + same street number + auto
     # category within 5 mi also counts ('HUSTON GMC' at '21500 HWY 27' vs Google '21500 US-27').

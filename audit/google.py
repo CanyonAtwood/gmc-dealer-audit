@@ -15,7 +15,10 @@ from urllib.parse import quote_plus, unquote
 
 from playwright.sync_api import TimeoutError as PWTimeout
 
-NAV_TIMEOUT_MS = 30000
+import os as _os
+# Demo / test hook: AUDIT_NAV_TIMEOUT_MS=1 makes every navigation time out, to show that timeouts are
+# recorded per route and retried (and never reported as "no profile").
+NAV_TIMEOUT_MS = int(_os.environ.get("AUDIT_NAV_TIMEOUT_MS", "30000"))
 PACE_SEC = 2.0        # polite pause after each Google navigation (configurable)
 
 

@@ -84,3 +84,33 @@ def test_state_route_and_inside_prefix_addresses():
     assert match.street_key("1501 TX-35, Port Lavaca, TX 77979") == match.street_key("1501 STATE HWY 35 SOUTH") == ("1501", "HWY35")
     assert match.street_key("Inside Covert Buick GMC, 11750 Research Blvd Ste D, Austin, TX") == ("11750", "RESEARCH")
     assert match.street_key("4602 E Central Texas Expy") == ("4602", "CENTRAL")
+
+
+
+def test_chev_abbreviation_is_a_brand_listing():
+    d = {"dealer_name": "TEAM ONE CHEVROLET-BUICK-GMC, INC.", "address": "1616 LANSING RD", "city": "Charlotte",
+         "latitude": "42.5600", "longitude": "-84.8300"}
+    v = match.assess(d, place("Team One Chev", "1616 Lansing Rd, Charlotte, MI 48813", 42.5600, -84.8300, "Auto repair shop"))
+    assert v["belongs"] and v["role"] == "brand"
+
+
+
+def test_town_name_alone_does_not_attribute_another_dealer():
+    d = {"dealer_name": "BAKER BUICK GMC HUDSONVILLE", "address": "3320 HIGHLAND DR", "city": "Hudsonville",
+         "latitude": "42.8700", "longitude": "-85.8650"}
+    other = match.assess(d, place("Todd Wenzel Chevrolet of Hudsonville", "3156 Highland Dr, Hudsonville, MI", 42.8710, -85.8640, "Chevrolet dealer"))
+    assert not other["belongs"]
+    own = match.assess(d, place("Baker Buick GMC Hudsonville", "3320 Highland Dr, Hudsonville, MI", 42.8700, -85.8650))
+    assert own["belongs"] and own["role"] == "primary"
+
+
+def test_city_only_dealer_names_still_match():
+    d = {"dealer_name": "CHEVROLET GMC OF SANGER", "address": "1028 ACADEMY AVE", "city": "Sanger",
+         "latitude": "36.7000", "longitude": "-119.5560"}
+    assert match.assess(d, place("Sanger Chevrolet GMC", "1028 Academy Ave, Sanger, CA", 36.7001, -119.5561))["belongs"]
+
+
+def test_michigan_and_state_rt_highways():
+    assert match.street_key("10159 M-140, South Haven, MI 49090") == match.street_key("10159 M140 Hwy") == ("10159", "HWY140")
+    assert match.street_key("7327 NY-54, Bath, NY 14810") == match.street_key("7327 State Rt 54") == ("7327", "HWY54")
+    assert match.street_key("1200 Main St") == ("1200", "MAIN")          # 'M' alone must not eat 'MAIN'

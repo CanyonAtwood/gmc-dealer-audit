@@ -140,3 +140,11 @@ def test_name_word_order_is_not_a_difference(con):
     add_profile(con, "D1", j["attempt_id"], name="Sanger Chevrolet GMC")
     db.complete_job(con, "D1", j["attempt_id"], "w1")
     assert not any(f["kind"] == "name_differs" for f in findings.dealer_findings(con, "D1")["findings"])
+
+
+
+def test_dealer_without_a_job_is_not_started_not_a_crash(con):
+    add_dealer(con)
+    con.execute("DELETE FROM jobs")
+    r = findings.dealer_findings(con, "D1")
+    assert r["audit_status"] == "Not started" and r["profile_health"] == "Unknown"

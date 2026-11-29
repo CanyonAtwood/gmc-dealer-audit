@@ -6,3 +6,8 @@ venv/
 .DS_Store
 .venv/
 state/
+
+# Real-run evidence is large (hundreds of MB); delivered separately, verified by its manifest.jsonl
+evidence/*
+!evidence/.gitkeep
+reports/*_rebuilt.json

@@ -1,0 +1,263 @@
+dealer                              st  audit status  profile health    prof  high  med  low  review
+ALEXANDER GMC OF OXNARD             CA  Completed     Gaps found           5     0    1    2       1
+BOULEVARD GMC                       CA  Completed     Gaps found           2     0    1    2       2
+CHEVROLET GMC OF SANGER             CA  Completed     Gaps found           3     0    2    0       0
+RELIABLE CADILLAC                   CA  Completed     Gaps found           2     0    1    1       0
+CHEVROLET GMC OF QUINCY INC.        FL  Completed     Gaps found           1     0    2    0       0
+COGGIN BUICK-GMC OF ORANGE PARK     FL  Completed     Gaps found           4     0    0    2       1
+GARBER CHEVROLET BUICK GMC, INC.    FL  Completed     Gaps found           3     0    2    3       0
+HUSTON GMC                          FL  Completed     Gaps found           4     0    1    2       1
+BAKER BUICK GMC HUDSONVILLE         MI  Completed     Gaps found           1     0    1    0       0
+BAKER CHEVROLET GMC SOUTH HAVEN     MI  Completed     Gaps found           3     0    3    1       1
+RICHARDSON-MIDLAND, INC.            MI  Completed     Gaps found           2     0    0    1       0
+TEAM ONE CHEVROLET-BUICK-GMC, INC.  MI  Completed     Gaps found           6     0    2    7       5
+RICK BOKMAN, INC.                   NY  Completed     Gaps found           4     0    0    4       2
+SIMMONS ROCKWELL CHEVROLET GMC      NY  Completed     Gaps found           1     0    1    0       0
+SPURR CHEVROLET, GMC LLC            NY  Completed     Gaps found           3     0    1    4       4
+VAN BUREN GMC                       NY  Completed     Gaps found           1     0    1    0       0
+COVERT BUICK GMC                    TX  Completed     Gaps found           3     0    1    0       0
+LEGACY CHEVROLET GMC OF WAXAHACHIE  TX  Completed     Gaps found           4     0    1    3       0
+PATRIOT BUICK GMC                   TX  Completed     Gaps found           5     0    0    2       1
+PORT LAVACA CHEVROLET GMC           TX  Completed     Gaps found           4     0    4    2       1
+
+== ALEXANDER GMC OF OXNARD (OXNARD, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Alexander Buick GMC
+            Google shows (805) 268-7927; GMC dealer record has sales 805-988-2200 / service 805-988-2200. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] department_address_differs Alexander Collision Center
+            '1600 Auto Center Dr, Oxnard, CA 93036' vs main store '1501 Ventura Blvd, Oxnard, CA 93036'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] name_differs               Alexander Buick GMC
+            Google: 'Alexander Buick GMC'; GMC record: 'ALEXANDER GMC OF OXNARD'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [REVIEW] Attribution check: 'Alexander Collision Center' matched without an exact address match (pin 0.05 mi from GMC's location; address differs (GMC 1501 VENTURA vs Google 1600 AUTO)).
+
+== BOULEVARD GMC (Signal Hill, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Boulevard GMC
+            Google shows (562) 469-5459; GMC dealer record has sales 562-492-1000 / service 562-492-1000. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] department_address_differs Boulevard Collision Center
+            '2141 E 28th St, Signal Hill, CA 90755' vs main store '2800 Cherry Ave, Signal Hill, CA 90755'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] field_not_observed         Boulevard Collision Center
+            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
+            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
+   [REVIEW] Confirm by hand: website not observed on 'Boulevard Collision Center'.
+   [REVIEW] Attribution check: 'Boulevard Collision Center' matched without an exact address match (pin 0.11 mi from GMC's location; address differs (GMC 2800 CHERRY vs Google 2141 28TH)).
+
+== CHEVROLET GMC OF SANGER (Sanger, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Sanger Chevrolet GMC
+            Google shows (559) 875-2578; GMC dealer record has sales 559-628-1730 / service 559-628-1731. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Sanger Chevrolet GMC
+            Google's website ends at sangerchevroletbuickgmc.com; GMC record has mysangergmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+
+== RELIABLE CADILLAC (Roseville, CA) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_website           Reliable Buick GMC
+            Google's website ends at reliabledealer.com; GMC record has reliablebuickgmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [LOW   ] name_differs               Reliable Buick GMC
+            Google: 'Reliable Buick GMC'; GMC record: 'RELIABLE CADILLAC'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+
+== CHEVROLET GMC OF QUINCY INC. (QUINCY, FL) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Chevrolet GMC of Quincy
+            Google shows (850) 875-4200; GMC dealer record has sales 866-561-8635 / service 866-607-2522. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Chevrolet GMC of Quincy
+            Google's website ends at chevroletofquincy.com; GMC record has gmcofquincy.com.
+            -> Confirm the official website and align Google with the dealer record.
+
+== COGGIN BUICK-GMC OF ORANGE PARK (Jacksonville, FL) | audit: Completed | health: Gaps found
+   [LOW   ] field_not_observed         Coggin Buick GMC in Jacksonville Parts Department
+            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
+            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] name_differs               Coggin Buick GMC in Jacksonville
+            Google: 'Coggin Buick GMC in Jacksonville'; GMC record: 'COGGIN BUICK-GMC OF ORANGE PARK'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [REVIEW] Confirm by hand: phone not observed on 'Coggin Buick GMC in Jacksonville Parts Department'.
+
+== GARBER CHEVROLET BUICK GMC, INC. (Green Cove Springs, FL) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Garber Chevrolet Buick GMC
+            Google shows (904) 621-1315; GMC dealer record has sales 904-650-5629 / service 904-650-5629. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Garber Chevrolet Buick GMC
+            Google's website ends at garberautomallchevrolet.com; GMC record has garberautomallbuickgmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [LOW   ] website_redirect           Garber Chevrolet Buick GMC
+            https://www.garberchevroletbuickgmc.com/?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb redirects to https://www.garberautomallchevrolet.com/?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb.
+            -> Update the listed website to the final destination (https://www.garberautomallchevrolet.com/?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb) to avoid a redirect.
+   [LOW   ] website_redirect           Garber Chevrolet Buick GMC Parts & Accessories
+            https://www.garberchevroletbuickgmc.com/PartsOrderForm.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb redirects to https://www.garberautomallchevrolet.com/PartsOrderForm.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb.
+            -> Update the listed website to the final destination (https://www.garberautomallchevrolet.com/PartsOrderForm.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb) to avoid a redirect.
+   [LOW   ] website_redirect           Garber Chevrolet Buick GMC Service Center
+            https://www.garberchevroletbuickgmc.com/service.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb-service redirects to https://www.garberautomallchevrolet.com/service.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb-service.
+            -> Update the listed website to the final destination (https://www.garberautomallchevrolet.com/service.htm?utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmb-service) to avoid a redirect.
+
+== HUSTON GMC (LAKE WALES, FL) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Huston GMC
+            Google shows (863) 261-8872; GMC dealer record has sales 863-296-8852 / service 863-296-8462. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] department_address_differs Huston GMC Parts Department
+            '19510 US-27 Ste 1A, Lake Wales, FL 33853' vs main store '21500 US-27, Lake Wales, FL 33859'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] website_redirect           Huston GMC Parts Department
+            https://www.hustoncadillacbuickgmc.com/service redirects to https://www.hustongmc.com/service.
+            -> Update the listed website to the final destination (https://www.hustongmc.com/service) to avoid a redirect.
+   [REVIEW] Attribution check: 'Huston GMC Parts Department' matched without an exact address match (pin 0.01 mi from GMC's location; address differs (GMC 21500 HWY27 vs Google 19510 HWY27)).
+
+== BAKER BUICK GMC HUDSONVILLE (Hudsonville, MI) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_website           Baker Buick GMC Hudsonville
+            Google's website ends at bakerbuickgmchudsonville.com; GMC record has bettenbakerbuickgmchudsonville.com.
+            -> Confirm the official website and align Google with the dealer record.
+
+== BAKER CHEVROLET GMC SOUTH HAVEN (SOUTH HAVEN, MI) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_website           Baker Chevrolet GMC South Haven
+            Google's website ends at bakerchevygmcsouthhaven.com; GMC record has bakergmcsouthhaven.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [MEDIUM] possible_duplicate         SOUTH HAVEN CHEVROLET BUICK GMC
+            A second primary-looking listing at the dealer's site (pin 0.06 mi from GMC's location; address differs (GMC 10159 M140 vs Google 10159 M)).
+            -> Review both listings; keep the verified one and request removal or merge of the duplicate.
+   [MEDIUM] website_broken             SOUTH HAVEN CHEVROLET BUICK GMC
+            https://www.bettenbakersouthhaven.com/HoursAndDirections returns HTTP 404.
+            -> Fix the listed website: it returns HTTP 404.
+   [LOW   ] unclaimed                  SOUTH HAVEN CHEVROLET BUICK GMC
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [REVIEW] Decide whether 'SOUTH HAVEN CHEVROLET BUICK GMC' is a duplicate of the primary listing.
+
+== RICHARDSON-MIDLAND, INC. (Midland, MI) | audit: Completed | health: Gaps found
+   [LOW   ] name_differs               Richardson Buick GMC
+            Google: 'Richardson Buick GMC'; GMC record: 'RICHARDSON-MIDLAND, INC.'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+
+== TEAM ONE CHEVROLET-BUICK-GMC, INC. (Charlotte, MI) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Team One Buick GMC
+            Google shows (517) 543-0200; GMC dealer record has sales 517-541-4376 / service 517-541-4388. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] possible_duplicate         Team One Chevrolet Buick GMC
+            A second primary-looking listing at the dealer's site (pin 0.02 mi from GMC's location; same street address (1616 LANSING)).
+            -> Review both listings; keep the verified one and request removal or merge of the duplicate.
+   [LOW   ] field_not_observed         BUICK at TEAM ONE
+            hours: no hours row on the profile
+            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_not_observed         Team One Chev
+            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
+            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_not_observed         Team One Chev
+            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
+            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_not_observed         Team One Chev
+            hours: no hours row on the profile
+            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] name_differs               Team One Buick GMC
+            Google: 'Team One Buick GMC'; GMC record: 'TEAM ONE CHEVROLET-BUICK-GMC, INC.'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [LOW   ] unclaimed                  BUICK at TEAM ONE
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [LOW   ] unclaimed                  Team One Chev
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [REVIEW] Decide whether 'Team One Chevrolet Buick GMC' is a duplicate of the primary listing.
+   [REVIEW] Confirm by hand: hours not observed on 'BUICK at TEAM ONE'.
+   [REVIEW] Confirm by hand: phone not observed on 'Team One Chev'.
+   [REVIEW] Confirm by hand: website not observed on 'Team One Chev'.
+   [REVIEW] Confirm by hand: hours not observed on 'Team One Chev'.
+
+== RICK BOKMAN, INC. (OLEAN, NY) | audit: Completed | health: Gaps found
+   [LOW   ] department_address_differs Rick Bokman Auto Body
+            '813 E State St, Olean, NY 14760' vs main store '1019 E State St, Olean, NY 14760'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] field_not_observed         Buick at RICK BOKMAN, INC.
+            hours: no hours row on the profile
+            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] unclaimed                  Buick at RICK BOKMAN, INC.
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [LOW   ] unclaimed                  Rick Bokman Auto Body
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [REVIEW] Confirm by hand: hours not observed on 'Buick at RICK BOKMAN, INC.'.
+   [REVIEW] Attribution check: 'Rick Bokman Auto Body' matched without an exact address match (pin 0.20 mi from GMC's location; address differs (GMC 1019 STATE vs Google 813 STATE)).
+
+== SIMMONS ROCKWELL CHEVROLET GMC (Bath, NY) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Simmons Rockwell Chevrolet GMC
+            Google shows (607) 583-0007; GMC dealer record has sales 607-776-7600 / service 866-559-2479. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+
+== SPURR CHEVROLET, GMC LLC (Brockport, NY) | audit: Completed | health: Gaps found
+   [MEDIUM] possible_duplicate         Spurr Auto Group
+            A second primary-looking listing at the dealer's site (pin 0.06 mi from GMC's location; address differs (GMC 6325 BROCKPORT vs Google 6331 BROCKPORT)).
+            -> Review both listings; keep the verified one and request removal or merge of the duplicate.
+   [LOW   ] department_address_differs Spurr Auto Group
+            '6331 Brockport Spencerport Rd, Brockport, NY 14420' vs main store '6325 Brockport Spencerport Rd, Brockport, NY 14420'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] field_not_observed         Spurr Auto Group
+            phone: no element for 'button[data-item-id^="phone:tel:"]' and no 'Add' prompt
+            -> Check the listing by hand: phone was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] field_not_observed         Spurr Auto Group
+            website: no element for 'a[data-item-id="authority"]' and no 'Add' prompt
+            -> Check the listing by hand: website was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] unclaimed                  Spurr Auto Group
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [REVIEW] Confirm by hand: phone not observed on 'Spurr Auto Group'.
+   [REVIEW] Confirm by hand: website not observed on 'Spurr Auto Group'.
+   [REVIEW] Decide whether 'Spurr Auto Group' is a duplicate of the primary listing.
+   [REVIEW] Attribution check: 'Spurr Auto Group' matched without an exact address match (pin 0.06 mi from GMC's location; address differs (GMC 6325 BROCKPORT vs Google 6331 BROCKPORT)).
+
+== VAN BUREN GMC (Garden City Park, NY) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Van Buren GMC
+            Google shows (516) 730-7614; GMC dealer record has sales 866-223-5291 / service 866-223-6255. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+
+== COVERT BUICK GMC (Austin, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Covert Buick GMC
+            Google shows (512) 518-6718; GMC dealer record has sales 512-298-0426 / service 512-910-4708. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+
+== LEGACY CHEVROLET GMC OF WAXAHACHIE (Waxahachie, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Legacy GMC of Waxahachie
+            Google shows (469) 296-5794; GMC dealer record has sales 972-694-1596 / service 214-833-7995. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [LOW   ] name_differs               Legacy GMC of Waxahachie
+            Google: 'Legacy GMC of Waxahachie'; GMC record: 'LEGACY CHEVROLET GMC OF WAXAHACHIE'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [LOW   ] website_redirect           Service Center - Legacy Chevrolet GMC of Waxahachie
+            https://www.mylegacychevroletgmc.com/service/?utm_source=google&utm_medium=organic&utm_campaign=scgooglemybusiness redirects to https://www.mylegacychevrolet.com/service/?utm_campaign=scgooglemybusiness&utm_medium=organic&utm_source=google.
+            -> Update the listed website to the final destination (https://www.mylegacychevrolet.com/service/?utm_campaign=scgooglemybusiness&utm_medium=organic&utm_source=google) to avoid a redirect.
+   [LOW   ] website_redirect           Parts Center - Legacy Chevrolet GMC of Waxahachie
+            https://www.mylegacychevroletgmc.com/PartsOrderForm?utm_source=google&utm_medium=organic&utm_campaign=gbp_parts_websitelink redirects to https://www.mylegacychevrolet.com/parts/partsorderform/?utm_campaign=gbp_parts_websitelink&utm_medium=organic&utm_source=google.
+            -> Update the listed website to the final destination (https://www.mylegacychevrolet.com/parts/partsorderform/?utm_campaign=gbp_parts_websitelink&utm_medium=organic&utm_source=google) to avoid a redirect.
+
+== PATRIOT BUICK GMC (KILLEEN, TX) | audit: Completed | health: Gaps found
+   [LOW   ] department_address_differs Patriot Quick Lube
+            '4602 E Central Texas Expy, Killeen, TX 76543' vs main store '4600 E Central Texas Expy, Killeen, TX 76543'.
+            -> Confirm this department's address; it differs from the main store's.
+   [LOW   ] name_differs               Ancira Patriot Buick GMC
+            Google: 'Ancira Patriot Buick GMC'; GMC record: 'PATRIOT BUICK GMC'.
+            -> Confirm the public business name; align Google and GMC records if one is outdated.
+   [REVIEW] Attribution check: 'Patriot Quick Lube' matched without an exact address match (pin 0.12 mi from GMC's location; address differs (GMC 4600 CENTRAL vs Google 4602 CENTRAL)).
+
+== PORT LAVACA CHEVROLET GMC (PORT LAVACA, TX) | audit: Completed | health: Gaps found
+   [MEDIUM] conflict_phone             Port Lavaca Chevrolet GMC
+            Google shows (361) 356-4237; GMC dealer record has sales 361-356-4142 / service 361-553-4590. (GMC data is shown for comparison only.)
+            -> Confirm the correct phone number and align Google with the dealer record.
+   [MEDIUM] conflict_website           Port Lavaca Chevrolet GMC
+            Google's website ends at portlavacachevrolet.com; GMC record has portlavacagmc.com.
+            -> Confirm the official website and align Google with the dealer record.
+   [MEDIUM] website_broken             Port Lavaca Chevrolet GMC Parts Store
+            https://www.portlavacachevrolet.com/parts-department/?utm_source=google&utm_medium=organic&utm_content=gbp_website_button returns HTTP 404.
+            -> Fix the listed website: it returns HTTP 404.
+   [MEDIUM] website_broken             Port Lavaca Chevrolet GMC Service Center
+            https://www.portlavacachevrolet.com/service-department/?utm_source=google&utm_medium=organic&utm_content=gbp_website_button returns HTTP 404.
+            -> Fix the listed website: it returns HTTP 404.
+   [LOW   ] field_not_observed         Chevrolet Body Shop
+            hours: no hours row on the profile
+            -> Check the listing by hand: hours was not shown on Google and no 'Add' prompt was seen.
+   [LOW   ] unclaimed                  Chevrolet Body Shop
+            Google shows 'Claim this business'.
+            -> Claim and verify this listing so the dealership controls its information.
+   [REVIEW] Confirm by hand: hours not observed on 'Chevrolet Body Shop'.
